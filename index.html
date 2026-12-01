@@ -1022,40 +1022,6 @@
           </label>
         </div>
 
-        <!-- 5. Export PWA Kit for GitHub Pages -->
-        <div class="rounded-xl bg-civic-elevated border border-civic-brass/40 p-3.5 space-y-3">
-          <div class="flex items-center gap-3">
-            <canvas id="pwa-icon-preview" width="48" height="48" class="w-12 h-12 rounded-xl border border-civic-brass/60 shrink-0 shadow-md"></canvas>
-            <div class="min-w-0">
-              <div class="text-xs font-extrabold uppercase tracking-wider text-civic-brass">Installable Android PWA</div>
-              <div class="text-sm font-bold text-civic-text">Export GitHub Pages Kit</div>
-              <p class="text-[11px] text-civic-muted leading-snug">
-                Generates <code class="text-civic-text/90">index.html</code>, <code class="text-civic-text/90">manifest.json</code>, <code class="text-civic-text/90">sw.js</code> &amp; PNG app icons.
-              </p>
-            </div>
-          </div>
-
-          <button id="btn-download-pwa-zip" type="button" onclick="downloadPwaZip()" class="w-full min-h-[44px] rounded-xl bg-civic-brass/20 border-2 border-civic-brass text-civic-brassLight font-extrabold text-sm hover:bg-civic-brass/30 active:scale-[0.98] transition flex items-center justify-center gap-2 shadow">
-            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-              <polyline points="7 10 12 15 17 10"></polyline>
-              <line x1="12" y1="15" x2="12" y2="3"></line>
-            </svg>
-            <span>Download Complete PWA Kit (.zip)</span>
-          </button>
-
-          <div class="space-y-1.5">
-            <div class="text-[10px] font-bold uppercase tracking-wider text-civic-muted">Or download individual files:</div>
-            <div class="flex flex-wrap gap-1.5">
-              <button type="button" onclick="downloadSinglePwaFile('index.html')" class="px-2.5 py-1.5 rounded-lg bg-civic-bg border border-white/10 text-[11px] font-semibold text-civic-text hover:border-civic-brass/70 active:scale-95 transition">index.html</button>
-              <button type="button" onclick="downloadSinglePwaFile('manifest.json')" class="px-2.5 py-1.5 rounded-lg bg-civic-bg border border-white/10 text-[11px] font-semibold text-civic-text hover:border-civic-brass/70 active:scale-95 transition">manifest.json</button>
-              <button type="button" onclick="downloadSinglePwaFile('sw.js')" class="px-2.5 py-1.5 rounded-lg bg-civic-bg border border-white/10 text-[11px] font-semibold text-civic-text hover:border-civic-brass/70 active:scale-95 transition">sw.js</button>
-              <button type="button" onclick="downloadSinglePwaFile('icon-192.png')" class="px-2.5 py-1.5 rounded-lg bg-civic-bg border border-white/10 text-[11px] font-semibold text-civic-text hover:border-civic-brass/70 active:scale-95 transition">icon-192.png</button>
-              <button type="button" onclick="downloadSinglePwaFile('icon-512.png')" class="px-2.5 py-1.5 rounded-lg bg-civic-bg border border-white/10 text-[11px] font-semibold text-civic-text hover:border-civic-brass/70 active:scale-95 transition">icon-512.png</button>
-            </div>
-          </div>
-        </div>
-
         <!-- Reset Entire Game -->
         <div id="settings-reset-section" class="pt-2 border-t border-white/10 hidden">
           <button id="btn-reset-prompt" type="button" onclick="showResetConfirmation(true)" class="w-full min-h-[44px] rounded-xl bg-red-950/40 border border-red-500/45 text-red-300 font-bold text-sm hover:bg-red-950/70 active:scale-[0.98] transition">
