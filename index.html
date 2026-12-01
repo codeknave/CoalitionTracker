@@ -1,0 +1,3727 @@
+<!DOCTYPE html>
+<html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#121418">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Coalition">
+  <title>Coalition — Councils of the Republic (TV &amp; Mobile Companion)</title>
+
+  <!-- PWA Manifest & App Icons (resolved when hosted on GitHub Pages) -->
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+
+  <!-- Tailwind CSS via CDN -->
+  <script data-app-script="true" src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Cinzel for civic headers, Inter for high-contrast TV legibility -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&amp;family=Inter:wght@400;500;600;700;800;900&amp;display=swap" rel="stylesheet">
+
+  <script data-app-script="true">
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            civic: {
+              bg: '#121418',
+              card: '#1B1F26',
+              elevated: '#232832',
+              brass: '#C5A059',
+              brassLight: '#DFBE7A',
+              text: '#F3F4F6',
+              muted: '#9CA3AF',
+            },
+            virtue: {
+              order: '#4A89DC',
+              wealth: '#E5A93B',
+              freedom: '#DC4C4C',
+              justice: '#3CA368',
+            }
+          },
+          fontFamily: {
+            display: ['Cinzel', 'Georgia', 'serif'],
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style id="app-base-styles">
+    :root {
+      --bg: #121418;
+      --card: #1B1F26;
+      --elevated: #232832;
+      --brass: #C5A059;
+      --text: #F3F4F6;
+      --muted: #9CA3AF;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior: none;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .brass-border {
+      border: 1px solid rgba(197, 160, 89, 0.32);
+    }
+
+    .brass-border-strong {
+      border: 1.5px solid rgba(197, 160, 89, 0.78);
+    }
+
+    /* ============================================================
+       LAYOUT ARCHITECTURE:
+       - Portrait phones: vertical flow, natural scrolling
+       - Landscape / TV (>= 760px wide OR landscape orientation):
+         STRICT 100dvh, ZERO-SCROLL split-screen dashboard
+    ============================================================ */
+    #app-shell {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #top-bar {
+      flex-shrink: 0;
+      background: rgba(18, 20, 24, 0.96);
+      border-bottom: 1px solid rgba(197, 160, 89, 0.35);
+      backdrop-filter: blur(10px);
+      padding-left: env(safe-area-inset-left, 0px);
+      padding-right: env(safe-area-inset-right, 0px);
+    }
+
+    #main-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 12px;
+      padding-left: max(12px, env(safe-area-inset-left, 0px));
+      padding-right: max(12px, env(safe-area-inset-right, 0px));
+      width: 100%;
+      max-width: 1920px;
+      margin: 0 auto;
+    }
+
+    .phase-view {
+      display: none;
+      width: 100%;
+    }
+
+    .phase-view.active {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    /* Timer typography scales gracefully across TV & rotated smartphones */
+    .timer-digits {
+      font-size: clamp(2.8rem, 18vh, 7.5rem);
+      line-height: 0.95;
+      letter-spacing: -0.03em;
+    }
+
+    /* Responsive Phase Tab Labels: NEVER truncate with ellipsis */
+    .phase-tab {
+      flex-shrink: 0;
+      white-space: nowrap;
+      overflow: visible;
+    }
+
+    .tab-lbl-med,
+    .tab-lbl-short {
+      display: none;
+    }
+
+    .tab-lbl-full {
+      display: inline;
+    }
+
+    @media (max-width: 1150px) {
+      .tab-lbl-full { display: none; }
+      .tab-lbl-med { display: inline; }
+    }
+
+    @media (max-width: 840px) {
+      .tab-lbl-med { display: none; }
+      .tab-lbl-short { display: inline; }
+    }
+
+    /* Combined Round + Council pill on <= 1100px wide */
+    .pill-desktop-only {
+      display: inline-flex;
+    }
+    .pill-compact-only {
+      display: none;
+    }
+    @media (max-width: 1100px) {
+      .pill-desktop-only { display: none !important; }
+      .pill-compact-only { display: inline-flex !important; }
+    }
+
+    /* Landscape / TV Casting Mode */
+    @media (min-width: 760px), (orientation: landscape) and (min-width: 560px) {
+      html, body {
+        height: 100dvh;
+        overflow: hidden;
+      }
+
+      #app-shell {
+        height: 100dvh;
+        overflow: hidden;
+      }
+
+      #top-bar-inner {
+        height: clamp(46px, 7.5dvh, 62px);
+        flex-wrap: nowrap;
+      }
+
+      #main-stage {
+        min-height: 0;
+        overflow: hidden;
+        padding: clamp(6px, 1.3dvh, 14px) clamp(10px, 1.6vw, 20px);
+        padding-left: max(clamp(10px, 1.6vw, 20px), env(safe-area-inset-left, 0px));
+        padding-right: max(clamp(10px, 1.6vw, 20px), env(safe-area-inset-right, 0px));
+      }
+
+      .phase-view.active {
+        flex: 1;
+        min-height: 0;
+        height: 100%;
+        gap: clamp(8px, 1.2vw, 16px);
+      }
+
+      #phase-view-1.active {
+        grid-template-columns: 60fr 40fr;
+      }
+
+      #phase-view-2.active {
+        grid-template-columns: 40fr 60fr;
+      }
+
+      #phase-view-3.active {
+        grid-template-columns: 44fr 56fr;
+      }
+
+      #phase-view-4.active {
+        grid-template-columns: 52fr 48fr;
+      }
+
+      .tv-col {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        height: 100%;
+        overflow: hidden;
+      }
+    }
+
+    /* Short Landscape Smartphone Fixes (e.g., 850x390px to 960x430px) */
+    @media (orientation: landscape) and (max-height: 560px) {
+      #top-bar-inner {
+        height: 40px !important;
+        padding-top: 2px !important;
+        padding-bottom: 2px !important;
+        gap: 6px !important;
+      }
+
+      .top-util-btn {
+        height: 28px !important;
+        min-width: 28px !important;
+        padding-left: 6px !important;
+        padding-right: 6px !important;
+      }
+
+      .top-util-btn-sq {
+        height: 28px !important;
+        width: 28px !important;
+      }
+
+      .phase-tab {
+        padding: 3px 6px !important;
+        font-size: 0.72rem !important;
+      }
+
+      #main-stage {
+        padding-top: 6px !important;
+        padding-bottom: 6px !important;
+      }
+
+      .timer-digits {
+        font-size: clamp(2.8rem, 18vh, 4.8rem) !important;
+      }
+
+      .compact-hide-short {
+        display: none !important;
+      }
+
+      .compact-pad {
+        padding: 6px 9px !important;
+      }
+
+      .compact-gap {
+        gap: 5px !important;
+      }
+
+      .compact-btn {
+        min-height: 34px !important;
+        height: 34px !important;
+        padding-top: 2px !important;
+        padding-bottom: 2px !important;
+        font-size: 0.76rem !important;
+      }
+
+      .glance-virtue-name {
+        font-size: 0.78rem !important;
+      }
+
+      .glance-virtue-icon {
+        width: 18px !important;
+        height: 18px !important;
+      }
+
+      .glance-virtue-icon svg {
+        width: 12px !important;
+        height: 12px !important;
+      }
+
+      .council-step-card {
+        padding: 4px 8px !important;
+        gap: 8px !important;
+      }
+
+      .council-step-badge {
+        width: 22px !important;
+        height: 22px !important;
+        font-size: 0.7rem !important;
+      }
+
+      .council-step-title {
+        font-size: 0.78rem !important;
+        line-height: 1.1 !important;
+      }
+
+      .council-step-desc {
+        font-size: 0.68rem !important;
+        line-height: 1.15 !important;
+        margin-top: 1px !important;
+      }
+
+      .scoreboard-step-btn {
+        width: 28px !important;
+        height: 28px !important;
+        font-size: 1rem !important;
+      }
+
+      .scoreboard-count {
+        font-size: 1.45rem !important;
+      }
+
+      .scoreboard-pip {
+        height: 14px !important;
+        font-size: 0.56rem !important;
+      }
+
+      .edict-title-text {
+        font-size: clamp(0.85rem, 3.2vh, 1.15rem) !important;
+      }
+
+      .edict-text-body {
+        font-size: 0.74rem !important;
+        line-height: 1.28 !important;
+        padding: 6px 9px !important;
+      }
+
+      .end-step-card {
+        padding: 6px 9px !important;
+        gap: 8px !important;
+      }
+
+      .end-step-title {
+        font-size: 0.82rem !important;
+        line-height: 1.15 !important;
+      }
+
+      .end-step-desc {
+        font-size: 0.7rem !important;
+        line-height: 1.18 !important;
+        margin-top: 1px !important;
+      }
+    }
+
+    /* Ultra-compact height adjustments for rotated phones (e.g., 844x390, 915x412) */
+    @media (orientation: landscape) and (max-height: 500px) {
+      #top-bar-inner {
+        height: 46px !important;
+        padding-top: 2px !important;
+        padding-bottom: 2px !important;
+      }
+
+      .timer-digits {
+        font-size: clamp(2.8rem, 16.5dvh, 4.4rem) !important;
+      }
+
+      .compact-hide-short {
+        display: none !important;
+      }
+
+      .compact-pad {
+        padding: 8px 10px !important;
+      }
+
+      .compact-gap {
+        gap: 6px !important;
+      }
+
+      .compact-btn {
+        min-height: 36px !important;
+        padding-top: 4px !important;
+        padding-bottom: 4px !important;
+        font-size: 0.78rem !important;
+      }
+
+      .edict-text-body {
+        font-size: clamp(0.68rem, 2.75dvh, 0.85rem) !important;
+        line-height: 1.28 !important;
+      }
+
+      .council-step-card {
+        padding: 5px 10px !important;
+      }
+
+      .council-step-title {
+        font-size: 0.82rem !important;
+      }
+
+      .council-step-desc {
+        font-size: 0.7rem !important;
+        line-height: 1.18 !important;
+      }
+    }
+
+    /* Animations */
+    @keyframes pulseCrimsonGlow {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(220, 76, 76, 0.65), inset 0 0 24px rgba(220, 76, 76, 0.12);
+        border-color: rgba(239, 68, 68, 0.9);
+      }
+      50% {
+        box-shadow: 0 0 34px 8px rgba(220, 76, 76, 0.35), inset 0 0 36px rgba(220, 76, 76, 0.25);
+        border-color: rgba(252, 165, 165, 1);
+      }
+    }
+
+    .animate-pulse-crimson {
+      animation: pulseCrimsonGlow 1s ease-in-out infinite;
+    }
+
+    @keyframes alarmOverlayFlash {
+      0%, 100% {
+        background: radial-gradient(circle at center, rgba(185, 28, 28, 0.96) 0%, rgba(75, 10, 14, 0.98) 70%, rgba(18, 20, 24, 0.99) 100%);
+      }
+      50% {
+        background: radial-gradient(circle at center, rgba(220, 38, 38, 0.98) 0%, rgba(127, 29, 29, 0.98) 65%, rgba(45, 10, 12, 0.99) 100%);
+      }
+    }
+
+    .alarm-takeover-bg {
+      animation: alarmOverlayFlash 0.85s ease-in-out infinite;
+    }
+
+    @keyframes oneMinBannerPop {
+      0% { opacity: 0; transform: translate(-50%, -20px) scale(0.92); }
+      12% { opacity: 1; transform: translate(-50%, 0) scale(1.02); }
+      20% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      82% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -14px) scale(0.96); }
+    }
+
+    .animate-one-min-flash {
+      animation: oneMinBannerPop 3.6s ease-out forwards;
+    }
+
+    /* Smooth progress bar transitions */
+    #timer-linear-fill {
+      transition: width 0.25s linear, background-color 0.35s ease;
+    }
+
+    /* Custom subtle scrollbars for modals & overflow safety */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #121418;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #374151;
+      border-radius: 999px;
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+  </style>
+</head>
+<body class="bg-civic-bg text-civic-text antialiased selection:bg-civic-brass/30">
+
+  <div id="app-shell">
+    <!-- =========================================================
+         COMPACT TOP BAR (SINGLE ROW ON LANDSCAPE / TV)
+    ========================================================== -->
+    <header id="top-bar" class="z-30 shadow-lg">
+      <div id="top-bar-inner" class="max-w-[1920px] mx-auto px-2.5 sm:px-4 py-1.5 flex flex-wrap md:flex-nowrap items-center justify-between gap-2">
+
+        <!-- LEFT: Emblem + Title + Round + Councils -->
+        <div class="flex items-center gap-1.5 sm:gap-2 min-w-0 shrink-0">
+          <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-civic-card border border-civic-brass/70 flex items-center justify-center shrink-0 shadow-inner">
+            <svg class="w-4 h-4 text-civic-brass" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm0 2.18l6 2.25v4.66c0 4.02-2.58 7.77-6 8.83-3.42-1.06-6-4.81-6-8.83V6.43l6-2.25z"></path>
+              <path d="M12 6.5l1.45 2.94 3.25.47-2.35 2.29.55 3.24L12 13.91l-2.9 1.53.55-3.24-2.35-2.29 3.25-.47L12 6.5z"></path>
+            </svg>
+          </div>
+          <div class="flex items-center gap-1.5 min-w-0">
+            <h1 class="font-display font-extrabold text-xs sm:text-sm lg:text-base tracking-wider text-civic-text leading-none">
+              COALITION
+            </h1>
+            <!-- Desktop separate pills (>1100px) -->
+            <span id="header-round-badge" class="pill-desktop-only items-center px-2 py-0.5 rounded-full text-xs font-extrabold bg-civic-brass/20 text-civic-brass border border-civic-brass/50 whitespace-nowrap">Round 1</span>
+            <span id="header-council-pill" class="pill-desktop-only items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-civic-card text-civic-muted border border-white/10 whitespace-nowrap">2 Councils · Threshold: 3</span>
+            <!-- Compact combined pill (<=1100px) -->
+            <span id="header-combined-pill" class="pill-compact-only items-center px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-civic-brass/20 text-civic-brass border border-civic-brass/50 whitespace-nowrap">R1 · 2C (T3)</span>
+          </div>
+        </div>
+
+        <!-- CENTER: 4 Clickable Phase Tabs (Never Truncated) -->
+        <nav aria-label="Game Phases" class="order-3 md:order-2 w-full md:w-auto flex items-center justify-center gap-1 sm:gap-1.5 shrink-0">
+          <button type="button" onclick="setPhase(1)" id="phase-tab-1" class="phase-tab py-1 px-2 sm:px-2.5 rounded-lg text-center transition active:scale-95 border-2 border-civic-brass bg-civic-brass/25 text-civic-text text-xs font-extrabold shadow">
+            <span class="tab-lbl-full">I. Negotiate</span>
+            <span class="tab-lbl-med">I. Neg</span>
+            <span class="tab-lbl-short">I</span>
+          </button>
+          <button type="button" onclick="setPhase(2)" id="phase-tab-2" class="phase-tab py-1 px-2 sm:px-2.5 rounded-lg text-center transition active:scale-95 border border-white/10 bg-civic-card/60 text-civic-muted hover:text-civic-text text-xs font-bold">
+            <span class="tab-lbl-full">II. Council</span>
+            <span class="tab-lbl-med">II. Coun</span>
+            <span class="tab-lbl-short">II</span>
+          </button>
+          <button type="button" onclick="setPhase(3)" id="phase-tab-3" class="phase-tab py-1 px-2 sm:px-2.5 rounded-lg text-center transition active:scale-95 border border-white/10 bg-civic-card/60 text-civic-muted hover:text-civic-text text-xs font-bold">
+            <span class="tab-lbl-full">III. Edicts</span>
+            <span class="tab-lbl-med">III. Edicts</span>
+            <span class="tab-lbl-short">III</span>
+          </button>
+          <button type="button" onclick="setPhase(4)" id="phase-tab-4" class="phase-tab py-1 px-2 sm:px-2.5 rounded-lg text-center transition active:scale-95 border border-white/10 bg-civic-card/60 text-civic-muted hover:text-civic-text text-xs font-bold">
+            <span class="tab-lbl-full">IV. End</span>
+            <span class="tab-lbl-med">IV. End</span>
+            <span class="tab-lbl-short">IV</span>
+          </button>
+        </nav>
+
+        <!-- RIGHT: Wake Lock, Sound + Quick Test, Fullscreen, Almanac, Settings -->
+        <div class="order-2 md:order-3 flex items-center gap-1 sm:gap-1.5 shrink-0">
+          <!-- Wake Lock Toggle -->
+          <button id="btn-wakelock" type="button" onclick="toggleWakeLock()" title="Keep Screen Awake" aria-label="Toggle Screen Wake Lock" class="top-util-btn h-8 sm:h-9 px-2 rounded-lg bg-civic-card border border-white/15 flex items-center gap-1 text-[11px] font-bold text-civic-muted hover:text-civic-text active:scale-95 transition">
+            <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+            <span id="dot-wakelock" class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-zinc-500"></span>
+          </button>
+
+          <!-- Sound Mute/Unmute Toggle -->
+          <button id="btn-sound-toggle" type="button" onclick="toggleMasterMute()" title="Mute / Unmute Audio" aria-label="Toggle Audio Mute" class="top-util-btn-sq h-8 sm:h-9 w-8 sm:w-9 rounded-lg bg-civic-card border border-white/15 flex items-center justify-center text-civic-brass hover:border-civic-brass/70 active:scale-95 transition"><svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg></button>
+
+          <!-- Quick Alarm Test Button -->
+          <button id="btn-quick-test-alarm" type="button" onclick="toggleTestAlarm()" title="Quick Test Alarm Volume" aria-label="Test Alarm Sound" class="top-util-btn-sq h-8 sm:h-9 w-8 sm:w-9 rounded-lg bg-civic-card border border-civic-brass/40 flex items-center justify-center text-civic-brass hover:bg-civic-brass/15 active:scale-95 transition">
+            <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+          </button>
+
+          <!-- Fullscreen Toggle -->
+          <button id="btn-fullscreen" type="button" onclick="toggleFullscreen()" title="Toggle Fullscreen (TV Casting)" aria-label="Toggle Fullscreen" class="top-util-btn-sq h-8 sm:h-9 w-8 sm:w-9 rounded-lg bg-civic-card border border-white/15 flex items-center justify-center text-civic-muted hover:text-civic-text hover:border-civic-brass/60 active:scale-95 transition">
+            <svg id="icon-fs-enter" class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+            </svg>
+            <svg id="icon-fs-exit" class="w-3.5 h-3.5 sm:w-4 sm:h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"></path>
+            </svg>
+          </button>
+
+          <!-- Almanac & Scoring Modal -->
+          <button type="button" onclick="openAlmanacModal('scoring')" title="Almanac &amp; End-Game Scoring" aria-label="Open Almanac and Scoring" class="top-util-btn-sq h-8 sm:h-9 w-8 sm:w-9 rounded-lg bg-civic-card border border-civic-brass/40 flex items-center justify-center text-civic-brass hover:bg-civic-brass/15 active:scale-95 transition">
+            <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+              <path d="M8 7h8M8 11h6"></path>
+            </svg>
+          </button>
+
+          <!-- Settings Modal -->
+          <button type="button" onclick="openSettingsModal(false)" title="Game Settings" aria-label="Open Settings" class="top-util-btn-sq h-8 sm:h-9 w-8 sm:w-9 rounded-lg bg-civic-card border border-white/15 flex items-center justify-center text-civic-muted hover:text-civic-text hover:border-civic-brass/60 active:scale-95 transition">
+            <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- =========================================================
+         MAIN STAGE (ZERO-SCROLL LANDSCAPE SPLIT-SCREEN)
+    ========================================================== -->
+    <main id="main-stage">
+
+      <!-- =======================================================
+           PHASE I: NEGOTIATION PHASE (62% LEFT / 38% RIGHT)
+      ======================================================== -->
+      <section id="phase-view-1" class="phase-view active">
+        <!-- LEFT STAGE: GIANT TIMER & CONTROLS -->
+        <div id="timer-stage-card" class="tv-col rounded-2xl bg-civic-card brass-border p-3.5 sm:p-5 lg:p-6 compact-pad justify-between shadow-2xl transition-all">
+          <!-- Stage Header -->
+          <div class="flex items-center justify-between gap-2 shrink-0">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] sm:text-xs font-extrabold uppercase tracking-widest text-civic-brass">Phase I</span>
+                <h2 class="font-display font-bold text-base sm:text-xl lg:text-2xl text-civic-text truncate">Negotiation Phase</h2>
+              </div>
+              <p class="text-xs sm:text-sm text-civic-muted mt-0.5 truncate compact-hide-short">
+                Freeform conversation &amp; Influence trading across all Councils · Sigils make deals binding
+              </p>
+            </div>
+            <span id="timer-state-pill" class="px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-extrabold uppercase tracking-wider bg-civic-elevated text-civic-muted border border-white/10 shrink-0">Ready</span>
+          </div>
+
+          <!-- Center Massive Countdown & Linear Gauge -->
+          <div class="flex-1 flex flex-col items-center justify-center my-2 sm:my-3 min-h-0">
+            <div id="timer-display" class="timer-digits font-black tabular-nums text-civic-text select-none">05:00</div>
+
+            <!-- Wide High-Visibility Linear Progress Gauge -->
+            <div class="w-full max-w-2xl mt-2 sm:mt-3">
+              <div class="w-full h-2.5 sm:h-3.5 rounded-full bg-civic-bg border border-white/10 overflow-hidden shadow-inner p-0.5">
+                <div id="timer-linear-fill" class="h-full rounded-full bg-civic-brass" style="width: 100%;"></div>
+              </div>
+              <div class="flex items-center justify-between gap-2 text-[10px] sm:text-xs text-civic-muted font-semibold mt-1 px-0.5">
+                <span id="timer-status-caption" class="uppercase tracking-wider text-civic-muted">Tap Start to Begin Negotiations</span>
+                <span id="timer-alarm-caption" class="hidden sm:inline text-civic-brass/90 whitespace-nowrap shrink-0">Alarm: Republic Klaxon &amp; Bell</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tactile Controls Bar -->
+          <div class="space-y-2 compact-gap shrink-0">
+            <!-- Primary Row: START/PAUSE + Quick Adjust -->
+            <div class="grid grid-cols-12 gap-2 compact-gap">
+              <button id="btn-timer-toggle" type="button" onclick="toggleTimer()" class="col-span-12 sm:col-span-6 min-h-[48px] sm:min-h-[54px] lg:min-h-[60px] compact-btn rounded-xl font-extrabold text-base sm:text-lg lg:text-xl tracking-wide flex items-center justify-center gap-2 shadow-lg active:scale-[0.98] transition bg-civic-brass text-civic-bg hover:bg-civic-brassLight">
+                <svg id="icon-timer-play" class="w-5 h-5 sm:w-6 sm:h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"></path></svg>
+                <svg id="icon-timer-pause" class="w-5 h-5 sm:w-6 sm:h-6 hidden" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"></path></svg>
+                <span id="label-timer-toggle">START</span>
+              </button>
+
+              <button type="button" onclick="adjustTimer(-30)" class="col-span-4 sm:col-span-2 min-h-[44px] sm:min-h-[54px] lg:min-h-[60px] compact-btn rounded-xl bg-civic-elevated border border-white/15 font-extrabold text-sm sm:text-base text-civic-text hover:border-civic-brass/70 active:scale-95 transition">
+                -30s
+              </button>
+              <button type="button" onclick="adjustTimer(30)" class="col-span-4 sm:col-span-2 min-h-[44px] sm:min-h-[54px] lg:min-h-[60px] compact-btn rounded-xl bg-civic-elevated border border-white/15 font-extrabold text-sm sm:text-base text-civic-text hover:border-civic-brass/70 active:scale-95 transition">
+                +30s
+              </button>
+              <button type="button" onclick="resetTimer()" class="col-span-4 sm:col-span-2 min-h-[44px] sm:min-h-[54px] lg:min-h-[60px] compact-btn rounded-xl bg-civic-elevated border border-white/15 font-bold text-sm sm:text-base text-civic-muted hover:text-civic-text hover:border-civic-brass/70 active:scale-95 transition flex items-center justify-center gap-1">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path>
+                </svg>
+                <span>Reset</span>
+              </button>
+            </div>
+
+            <!-- Secondary Row: Quick Duration Presets (3:00, 5:00, 7:00) -->
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-civic-muted shrink-0">Presets:</span>
+              <div class="flex-1 grid grid-cols-3 gap-1.5">
+                <button type="button" onclick="applyQuickPreset(180)" id="quick-preset-180" class="py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold border border-white/10 bg-civic-elevated text-civic-muted hover:text-civic-text transition active:scale-95 tabular-nums">
+                  3:00
+                </button>
+                <button type="button" onclick="applyQuickPreset(300)" id="quick-preset-300" class="py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-extrabold border border-civic-brass bg-civic-brass/20 text-civic-brassLight transition active:scale-95 tabular-nums">
+                  5:00
+                </button>
+                <button type="button" onclick="applyQuickPreset(420)" id="quick-preset-420" class="py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold border border-white/10 bg-civic-elevated text-civic-muted hover:text-civic-text transition active:scale-95 tabular-nums">
+                  7:00
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT SIDEBAR: TV GLANCE PANEL (CONSTITUTION DASHBOARD + LAST EDICTS) -->
+        <aside class="tv-col rounded-2xl bg-civic-card brass-border p-3 sm:p-4 compact-pad justify-between gap-2 compact-gap shadow-xl">
+          <!-- Single-line Scoreboard Header -->
+          <div class="flex items-center justify-between gap-2 shrink-0 border-b border-white/10 pb-1.5">
+            <h3 class="font-display font-bold text-xs sm:text-base lg:text-lg text-civic-brass tracking-wider whitespace-nowrap">CONSTITUTION</h3>
+            <span id="glance-thresholds-pill" class="px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-extrabold border bg-civic-elevated text-civic-text border-civic-brass/40 whitespace-nowrap shrink-0">0/2 to End</span>
+          </div>
+
+          <!-- 4 Virtue Mini Bars -->
+          <div id="glance-virtues-grid" class="grid grid-cols-2 gap-1.5 sm:gap-2 compact-gap flex-1 content-center min-h-0"></div>
+
+          <!-- Current / Last Round Active Edicts Preview -->
+          <div class="rounded-xl bg-civic-bg/80 border border-white/10 p-2 compact-pad shrink-0 space-y-1">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-civic-brass whitespace-nowrap">FACE-UP EDICTS · L → R</span>
+            </div>
+            <div id="glance-edicts-preview" class="grid grid-cols-2 gap-1.5 sm:gap-2"></div>
+          </div>
+
+          <!-- Next Phase CTA -->
+          <button type="button" onclick="goToCouncilPhase()" class="w-full min-h-[44px] sm:min-h-[48px] compact-btn rounded-xl bg-civic-elevated border-2 border-civic-brass/80 text-civic-text font-extrabold text-xs sm:text-sm lg:text-base flex items-center justify-center gap-2 hover:bg-civic-brass/15 active:scale-[0.98] transition shrink-0 shadow-md">
+            <span>Next: Council Phase →</span>
+          </button>
+        </aside>
+      </section>
+
+      <!-- =======================================================
+           PHASE II: COUNCIL PHASE (42% LEFT / 58% RIGHT)
+      ======================================================== -->
+      <section id="phase-view-2" class="phase-view">
+        <!-- LEFT COLUMN: GIANT SILENCE / RESUME BANNER + ACTIONS -->
+        <div class="tv-col justify-between gap-2.5 compact-gap">
+          <!-- Dominant Dynamic Status Banner -->
+          <div id="council-comms-banner" class="flex-1 rounded-2xl border-2 p-4 sm:p-6 compact-pad flex flex-col items-center justify-center text-center shadow-2xl transition-all min-h-0 bg-red-950/60 text-red-50 animate-pulse-crimson">
+            <div id="council-comms-icon" class="w-12 h-12 sm:w-16 sm:h-16 lg:w-20 lg:h-20 rounded-2xl bg-red-500/25 border-2 border-red-400/70 text-red-200 flex items-center justify-center mb-2 sm:mb-3 shrink-0"><svg class="w-7 h-7 sm:w-10 sm:h-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"></path><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg></div>
+            <h2 id="council-comms-title" class="font-display font-extrabold text-xl sm:text-3xl lg:text-4xl tracking-wide leading-tight">SILENCE ENFORCED</h2>
+            <p id="council-comms-desc" class="text-xs sm:text-base lg:text-lg font-medium mt-1.5 sm:mt-2 max-w-md opacity-95">No talking or signaling until bids are revealed</p>
+          </div>
+
+          <!-- Quick Council Reminder -->
+          <div class="rounded-xl bg-civic-card brass-border px-3.5 py-2.5 compact-pad flex items-center gap-2.5 shrink-0">
+            <svg class="w-5 h-5 text-civic-brass shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+            <p class="text-xs sm:text-sm text-civic-text/90 font-medium leading-snug">
+              <strong>Each Council is its own subgame</strong> · Council Chair breaks all ties.
+            </p>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="grid grid-cols-12 gap-2 compact-gap shrink-0">
+            <button type="button" onclick="setPhase(1)" class="col-span-4 min-h-[46px] sm:min-h-[52px] compact-btn rounded-xl bg-civic-card border border-white/15 text-civic-muted hover:text-civic-text font-bold text-xs sm:text-sm active:scale-95 transition">
+              ← Negotiate
+            </button>
+            <button type="button" onclick="setPhase(3)" class="col-span-8 min-h-[46px] sm:min-h-[52px] compact-btn rounded-xl bg-civic-brass text-civic-bg font-extrabold text-sm sm:text-base hover:bg-civic-brassLight active:scale-[0.98] transition shadow-lg">
+              Proceed to Edict Phase →
+            </button>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: 5 SEQUENTIAL CHECKLIST CARDS (ALL VISIBLE AT ONCE) -->
+        <div class="tv-col rounded-2xl bg-civic-card brass-border p-3 sm:p-4 compact-pad justify-between gap-1.5 compact-gap shadow-xl">
+          <div class="flex items-center justify-between gap-2 shrink-0">
+            <h3 class="font-display font-bold text-sm sm:text-lg lg:text-xl text-civic-brass tracking-wide whitespace-nowrap">COUNCIL SEQUENCE</h3>
+            <button type="button" onclick="resetCouncilChecklist()" class="px-2.5 py-1 rounded-lg bg-civic-elevated border border-white/15 text-[11px] font-bold text-civic-muted hover:text-civic-brass active:scale-95 transition whitespace-nowrap shrink-0">
+              Reset Steps
+            </button>
+          </div>
+
+          <!-- 5 Checklist Cards Container -->
+          <div id="council-steps-list" class="flex-1 flex flex-col justify-between gap-1.5 min-h-0"></div>
+
+          <div class="text-center text-[10px] sm:text-xs font-semibold text-amber-300/90 bg-amber-950/35 border border-amber-500/30 rounded-lg py-1 px-2 shrink-0 whitespace-nowrap truncate">
+            Wait for all Councils to finish before Edict Phase.
+          </div>
+        </div>
+      </section>
+
+      <!-- =======================================================
+           PHASE III: EDICT PHASE (44% LEFT / 56% RIGHT)
+      ======================================================== -->
+      <section id="phase-view-3" class="phase-view">
+        <!-- LEFT COLUMN: INTERACTIVE 2x2 CONSTITUTION SCOREBOARD -->
+        <div class="tv-col rounded-2xl bg-civic-card brass-border p-3 sm:p-4 compact-pad justify-between gap-1.5 sm:gap-2 compact-gap shadow-xl">
+          <!-- Single-line Compact Header -->
+          <div class="flex items-center justify-between gap-2 shrink-0">
+            <h2 class="font-display font-bold text-sm sm:text-lg lg:text-xl text-civic-brass tracking-wide whitespace-nowrap">WRITE ARTICLES</h2>
+            <div id="edict-thresholds-badge" class="px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-extrabold border bg-civic-elevated text-civic-text border-civic-brass/40 whitespace-nowrap shrink-0">0/2 Thresholds · 3★</div>
+          </div>
+
+          <!-- 2x2 Interactive Virtue Cards Grid -->
+          <div id="scoreboard-2x2-grid" class="flex-1 grid grid-cols-2 grid-rows-2 gap-1.5 sm:gap-2 compact-gap min-h-0"></div>
+
+          <!-- Round Added Summary & Undo (Normal flex-shrink: 0 Footer, NEVER overlaps cards) -->
+          <div class="flex items-center justify-between gap-2 rounded-xl bg-civic-bg/80 border border-white/10 px-2.5 py-1 shrink-0 text-[11px] sm:text-xs">
+            <span id="edict-round-delta-label" class="font-semibold text-civic-muted whitespace-nowrap">Added this round: 0 / 2</span>
+            <button type="button" id="btn-undo-round-articles" onclick="undoRoundArticles()" class="font-bold text-civic-brass hover:underline disabled:opacity-35 disabled:no-underline whitespace-nowrap shrink-0" disabled="">
+              Undo Round
+            </button>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: ACTIVE EDICTS (LEFT -> RIGHT) & CONFIRM CTA -->
+        <div class="tv-col justify-between gap-1.5 sm:gap-2 compact-gap">
+          <!-- Single-line Compact Header -->
+          <div class="flex items-center justify-between gap-2 px-0.5 shrink-0">
+            <h2 class="font-display font-bold text-sm sm:text-lg lg:text-xl text-civic-brass tracking-wide whitespace-nowrap">ACTIVE EDICTS (L → R)</h2>
+            <span id="edict-prev-law-hint" class="text-[10px] sm:text-xs font-semibold text-civic-muted bg-civic-card border border-white/10 px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">Prev: Justice · Freedom</span>
+          </div>
+
+          <!-- Side-by-Side Active Edict Cards (Slot 1: Wealth vs Justice | Slot 2: Order vs Freedom) -->
+          <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-2 compact-gap min-h-0">
+            <div id="edict-slot-wj" class="min-h-0 h-full"></div>
+            <div id="edict-slot-of" class="min-h-0 h-full"></div>
+          </div>
+
+          <!-- Confirm Edicts & Move to Phase IV -->
+          <button type="button" onclick="confirmEdictsAndEndRound()" class="w-full min-h-[44px] sm:min-h-[50px] compact-btn rounded-xl bg-civic-brass text-civic-bg font-extrabold text-xs sm:text-sm lg:text-base flex items-center justify-center gap-2 hover:bg-civic-brassLight active:scale-[0.98] transition shadow-lg shrink-0">
+            <span>Confirm Edicts &amp; End Round →</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- =======================================================
+           PHASE IV: END OF ROUND (52% LEFT / 48% RIGHT)
+      ======================================================== -->
+      <section id="phase-view-4" class="phase-view">
+        <!-- LEFT COLUMN: 3 END-OF-ROUND CHECKLIST STEPS -->
+        <div class="tv-col rounded-2xl bg-civic-card brass-border p-3 sm:p-4 compact-pad justify-between gap-1.5 sm:gap-2 compact-gap shadow-xl">
+          <div class="flex items-center justify-between gap-2 shrink-0">
+            <h2 class="font-display font-bold text-sm sm:text-xl text-civic-brass tracking-wide whitespace-nowrap">END OF ROUND</h2>
+            <span id="end-round-badge" class="px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-extrabold bg-civic-elevated text-civic-brass border border-civic-brass/40 whitespace-nowrap shrink-0">Round 1</span>
+          </div>
+
+          <div class="rounded-lg bg-amber-950/35 border border-amber-500/35 px-2.5 py-1 text-[11px] sm:text-xs font-semibold text-amber-200 shrink-0 whitespace-nowrap truncate">
+            Wait for all Councils to finish resolving Edicts first.
+          </div>
+
+          <!-- 3 Big Tappable Checklist Items -->
+          <div id="end-round-steps-list" class="flex-1 flex flex-col justify-between gap-1.5 sm:gap-2 compact-gap min-h-0"></div>
+        </div>
+
+        <!-- RIGHT COLUMN: GAME END STATUS CARD & NEXT ROUND / SCORING CTA -->
+        <div id="game-end-status-card" class="tv-col rounded-2xl p-3.5 sm:p-5 compact-pad justify-between gap-2.5 compact-gap shadow-xl bg-civic-card brass-border"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- =========================================================
+       1-MINUTE REMAINING VISUAL FLASH BANNER (NON-BLOCKING)
+  ========================================================== -->
+  <div id="one-min-flash" class="hidden fixed top-16 left-1/2 z-40 pointer-events-none">
+    <div class="rounded-2xl bg-amber-500 text-civic-bg border-2 border-amber-200 px-6 py-3 shadow-[0_0_40px_rgba(245,158,11,0.75)] flex items-center gap-3">
+      <svg class="w-7 h-7 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline>
+      </svg>
+      <span class="font-display font-black text-lg sm:text-2xl tracking-wider whitespace-nowrap">
+        1 MINUTE REMAINING
+      </span>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       FULL-SCREEN VISUAL ALARM TAKEOVER OVERLAY (AT 0:00)
+  ========================================================== -->
+  <div id="alarm-takeover-overlay" class="fixed inset-0 z-50 hidden flex-col items-center justify-center p-4 sm:p-8 text-center alarm-takeover-bg">
+    <div class="max-w-3xl w-full rounded-3xl border-4 border-civic-brass bg-black/55 backdrop-blur-md p-6 sm:p-10 shadow-[0_0_80px_rgba(220,38,38,0.85)] space-y-5 sm:space-y-7">
+      <!-- Pulsing Bell Emblem -->
+      <div class="mx-auto w-16 h-16 sm:w-24 sm:h-24 rounded-full bg-civic-brass text-civic-bg flex items-center justify-center shadow-[0_0_30px_rgba(197,160,89,0.8)] animate-bounce">
+        <svg class="w-9 h-9 sm:w-14 sm:h-14" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 22c1.1 0 2-.9 2-2h-4a2 2 0 0 0 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"></path>
+        </svg>
+      </div>
+
+      <div class="space-y-2">
+        <h2 class="font-display font-black text-3xl sm:text-5xl lg:text-6xl tracking-wide text-white drop-shadow-lg leading-tight">
+          TIME'S UP!
+        </h2>
+        <p class="font-display font-bold text-lg sm:text-2xl lg:text-3xl text-civic-brassLight tracking-wider">
+          NEGOTIATIONS OVER
+        </p>
+        <p class="text-sm sm:text-lg lg:text-xl font-bold uppercase tracking-widest text-red-200 pt-1">
+          RETURN TO YOUR COUNCILS · SILENCE ENFORCED
+        </p>
+      </div>
+
+      <!-- Two Huge Tap Targets -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 pt-2">
+        <button type="button" onclick="dismissAlarmOnly()" class="min-h-[60px] sm:min-h-[72px] rounded-2xl bg-civic-card border-2 border-white/60 text-white font-extrabold text-lg sm:text-2xl tracking-wide hover:bg-civic-elevated active:scale-95 transition shadow-xl">
+          SILENCE ALARM
+        </button>
+        <button type="button" onclick="dismissAlarmAndStartCouncil()" class="min-h-[60px] sm:min-h-[72px] rounded-2xl bg-civic-brass border-2 border-amber-200 text-civic-bg font-black text-lg sm:text-2xl tracking-wide hover:bg-civic-brassLight active:scale-95 transition shadow-xl">
+          BEGIN COUNCIL PHASE →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       TOAST NOTIFICATION (NO alert() / confirm())
+  ========================================================== -->
+  <div id="toast-container" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none transition-all duration-300 opacity-0 translate-y-4">
+    <div id="toast-box" class="rounded-xl bg-civic-elevated border border-civic-brass/70 px-4 py-3 shadow-2xl flex items-center gap-3 text-sm font-semibold text-civic-text">
+      <span id="toast-icon" class="text-civic-brass shrink-0"></span>
+      <span id="toast-message"></span>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL: SETTINGS & NEW GAME SETUP
+  ========================================================== -->
+  <div id="modal-settings" class="fixed inset-0 z-40 items-center justify-center bg-black/80 backdrop-blur-sm p-2 sm:p-4 hidden">
+    <div class="w-full max-w-2xl max-h-[94dvh] flex flex-col rounded-2xl bg-civic-card border border-civic-brass/60 shadow-2xl overflow-hidden">
+      <!-- Sticky Header -->
+      <div class="px-5 py-3.5 border-b border-white/10 flex items-center justify-between shrink-0 bg-civic-card">
+        <div>
+          <span id="settings-modal-kicker" class="text-[11px] font-extrabold uppercase tracking-widest text-civic-brass">Welcome to Coalition</span>
+          <h2 id="settings-modal-title" class="font-display text-xl font-bold text-civic-text">New Game Setup</h2>
+        </div>
+        <button id="btn-close-settings" type="button" onclick="closeSettingsModal()" aria-label="Close Settings" class="w-10 h-10 rounded-xl bg-civic-elevated text-civic-muted hover:text-civic-text flex items-center justify-center active:scale-95 transition hidden">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <!-- Scrollable Body -->
+      <div class="overflow-y-auto p-5 space-y-5">
+        <!-- 1. Number of Councils (1-4) -->
+        <div class="space-y-2">
+          <label class="block text-xs font-extrabold uppercase tracking-wider text-civic-brass">
+            Number of Councils
+          </label>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <button type="button" onclick="selectCouncilOption(1)" id="opt-council-1" class="rounded-xl p-2.5 text-left border border-white/10 bg-civic-elevated text-civic-muted hover:text-civic-text transition active:scale-95">
+              <div class="font-display font-bold text-sm sm:text-base">1 Council</div>
+              <div class="text-[11px] opacity-80">4–6 Players</div>
+              <div class="text-[11px] font-bold text-civic-brass mt-0.5">Threshold: 2</div>
+            </button>
+            <button type="button" onclick="selectCouncilOption(2)" id="opt-council-2" class="rounded-xl p-2.5 text-left border-2 border-civic-brass bg-civic-brass/20 text-civic-text transition active:scale-95">
+              <div class="font-display font-bold text-sm sm:text-base">2 Councils</div>
+              <div class="text-[11px] opacity-80">7–10 Players</div>
+              <div class="text-[11px] font-bold text-civic-brass mt-0.5">Threshold: 3</div>
+            </button>
+            <button type="button" onclick="selectCouncilOption(3)" id="opt-council-3" class="rounded-xl p-2.5 text-left border border-white/10 bg-civic-elevated text-civic-muted hover:text-civic-text transition active:scale-95">
+              <div class="font-display font-bold text-sm sm:text-base">3 Councils</div>
+              <div class="text-[11px] opacity-80">11–15 Players</div>
+              <div class="text-[11px] font-bold text-civic-brass mt-0.5">Threshold: 4</div>
+            </button>
+            <button type="button" onclick="selectCouncilOption(4)" id="opt-council-4" class="rounded-xl p-2.5 text-left border border-white/10 bg-civic-elevated text-civic-muted hover:text-civic-text transition active:scale-95">
+              <div class="font-display font-bold text-sm sm:text-base">4 Councils</div>
+              <div class="text-[11px] opacity-80">16+ Players</div>
+              <div class="text-[11px] font-bold text-civic-brass mt-0.5">Threshold: 5</div>
+            </button>
+          </div>
+
+          <!-- Dynamic Timer Suggestion Banner -->
+          <div id="council-timer-suggestion" class="hidden rounded-xl bg-civic-brass/15 border border-civic-brass/50 px-3.5 py-2 flex items-center justify-between gap-2 text-xs">
+            <span id="council-timer-suggestion-text" class="text-civic-text font-medium"></span>
+            <button type="button" onclick="applySuggestedDuration()" class="px-2.5 py-1 rounded-lg bg-civic-brass text-civic-bg font-extrabold shrink-0 active:scale-95">
+              Apply
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. Default Negotiation Duration -->
+        <div class="space-y-2">
+          <label class="block text-xs font-extrabold uppercase tracking-wider text-civic-brass">
+            Default Negotiation Timer Duration
+          </label>
+          <div class="grid grid-cols-4 gap-2">
+            <button type="button" onclick="selectModalDurationPreset(180)" id="opt-dur-180" class="py-2 rounded-xl border border-white/10 bg-civic-elevated text-civic-muted hover:text-civic-text font-bold text-sm tabular-nums transition active:scale-95">3:00</button>
+            <button type="button" onclick="selectModalDurationPreset(300)" id="opt-dur-300" class="py-2 rounded-xl border-2 border-civic-brass bg-civic-brass/20 text-civic-brassLight font-extrabold text-sm tabular-nums transition active:scale-95">5:00</button>
+            <button type="button" onclick="selectModalDurationPreset(420)" id="opt-dur-420" class="py-2 rounded-xl border border-white/10 bg-civic-elevated text-civic-muted hover:text-civic-text font-bold text-sm tabular-nums transition active:scale-95">7:00</button>
+            <button type="button" onclick="selectModalDurationPreset(600)" id="opt-dur-600" class="py-2 rounded-xl border border-white/10 bg-civic-elevated text-civic-muted hover:text-civic-text font-bold text-sm tabular-nums transition active:scale-95">10:00</button>
+          </div>
+          <div class="grid grid-cols-2 gap-3 bg-civic-elevated p-3 rounded-xl border border-white/10">
+            <div>
+              <label for="input-custom-min" class="block text-[11px] font-semibold text-civic-muted mb-1">Custom Minutes</label>
+              <input id="input-custom-min" type="number" min="0" max="45" value="5" oninput="syncDurationHighlight()" class="w-full h-10 px-3 rounded-lg bg-civic-bg border border-civic-brass/40 text-civic-text font-bold text-base tabular-nums text-center focus:outline-none focus:border-civic-brass">
+            </div>
+            <div>
+              <label for="input-custom-sec" class="block text-[11px] font-semibold text-civic-muted mb-1">Custom Seconds</label>
+              <input id="input-custom-sec" type="number" min="0" max="59" value="0" oninput="syncDurationHighlight()" class="w-full h-10 px-3 rounded-lg bg-civic-bg border border-civic-brass/40 text-civic-text font-bold text-base tabular-nums text-center focus:outline-none focus:border-civic-brass">
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. High-Impact Alarm Style & Volume -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <label class="block text-xs font-extrabold uppercase tracking-wider text-civic-brass">
+              End-of-Negotiation Alarm Sound
+            </label>
+            <button id="btn-modal-test-alarm" type="button" onclick="toggleTestAlarm()" class="px-3.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-extrabold tracking-wide active:scale-95 transition flex items-center gap-1.5 shadow">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
+              <span id="label-modal-test-alarm">TEST ALARM NOW</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <button type="button" onclick="selectAlarmStyle('klaxon_bell')" id="opt-alarm-klaxon_bell" class="rounded-xl p-3 text-left border-2 border-civic-brass bg-civic-brass/20 text-civic-text transition active:scale-95">
+              <div class="font-bold text-sm">Republic Klaxon &amp; Bell</div>
+              <div class="text-[11px] opacity-75 mt-0.5">Loud fanfare horn + cathedral bell</div>
+            </button>
+            <button type="button" onclick="selectAlarmStyle('town_crier')" id="opt-alarm-town_crier" class="rounded-xl p-3 text-left border border-white/10 bg-civic-elevated text-civic-muted hover:text-civic-text transition active:scale-95">
+              <div class="font-bold text-sm">Urgent Town Crier Bell</div>
+              <div class="text-[11px] opacity-75 mt-0.5">Rapid double-ringing bronze bell</div>
+            </button>
+            <button type="button" onclick="selectAlarmStyle('buzzer_horn')" id="opt-alarm-buzzer_horn" class="rounded-xl p-3 text-left border border-white/10 bg-civic-elevated text-civic-muted hover:text-civic-text transition active:scale-95">
+              <div class="font-bold text-sm">Buzzer Horn</div>
+              <div class="text-[11px] opacity-75 mt-0.5">Arena dual-tone 3-blast pulses</div>
+            </button>
+          </div>
+
+          <!-- Master Volume Slider -->
+          <div class="rounded-xl bg-civic-elevated p-3 border border-white/10 space-y-1.5">
+            <div class="flex items-center justify-between text-xs font-bold">
+              <span class="text-civic-text">Master Alarm Volume</span>
+              <span id="volume-pct-label" class="text-civic-brass tabular-nums">100%</span>
+            </div>
+            <input id="slider-master-volume" type="range" min="10" max="100" step="5" value="100" oninput="previewVolumeChange(this.value)" class="w-full accent-[#C5A059] cursor-pointer">
+          </div>
+        </div>
+
+        <!-- 4. Additional Alerts & Wake Lock Toggles -->
+        <div class="rounded-xl bg-civic-elevated divide-y divide-white/5 border border-white/10">
+          <label class="flex items-center justify-between p-3 cursor-pointer">
+            <div>
+              <div class="text-sm font-semibold text-civic-text">1-Minute Remaining Warning</div>
+              <div class="text-xs text-civic-muted">Brass double-chime + TV visual flash at 1:00</div>
+            </div>
+            <input id="toggle-sound-onemin" type="checkbox" class="w-5 h-5 accent-[#C5A059] rounded cursor-pointer">
+          </label>
+          <label class="flex items-center justify-between p-3 cursor-pointer">
+            <div>
+              <div class="text-sm font-semibold text-civic-text">Final 10-Second Countdown Ticks</div>
+              <div class="text-xs text-civic-muted">Increasingly loud ticks (final 3s emphasized)</div>
+            </div>
+            <input id="toggle-sound-tensec" type="checkbox" class="w-5 h-5 accent-[#C5A059] rounded cursor-pointer">
+          </label>
+          <label class="flex items-center justify-between p-3 cursor-pointer">
+            <div>
+              <div class="text-sm font-semibold text-civic-text">Keep Screen Awake (Wake Lock)</div>
+              <div class="text-xs text-civic-muted">Prevents phone sleep while casting to TV</div>
+            </div>
+            <input id="toggle-wakelock-setting" type="checkbox" class="w-5 h-5 accent-[#C5A059] rounded cursor-pointer">
+          </label>
+        </div>
+
+        <!-- 5. Export PWA Kit for GitHub Pages -->
+        <div class="rounded-xl bg-civic-elevated border border-civic-brass/40 p-3.5 space-y-3">
+          <div class="flex items-center gap-3">
+            <canvas id="pwa-icon-preview" width="48" height="48" class="w-12 h-12 rounded-xl border border-civic-brass/60 shrink-0 shadow-md"></canvas>
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold uppercase tracking-wider text-civic-brass">Installable Android PWA</div>
+              <div class="text-sm font-bold text-civic-text">Export GitHub Pages Kit</div>
+              <p class="text-[11px] text-civic-muted leading-snug">
+                Generates <code class="text-civic-text/90">index.html</code>, <code class="text-civic-text/90">manifest.json</code>, <code class="text-civic-text/90">sw.js</code> &amp; PNG app icons.
+              </p>
+            </div>
+          </div>
+
+          <button id="btn-download-pwa-zip" type="button" onclick="downloadPwaZip()" class="w-full min-h-[44px] rounded-xl bg-civic-brass/20 border-2 border-civic-brass text-civic-brassLight font-extrabold text-sm hover:bg-civic-brass/30 active:scale-[0.98] transition flex items-center justify-center gap-2 shadow">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>Download Complete PWA Kit (.zip)</span>
+          </button>
+
+          <div class="space-y-1.5">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-civic-muted">Or download individual files:</div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="downloadSinglePwaFile('index.html')" class="px-2.5 py-1.5 rounded-lg bg-civic-bg border border-white/10 text-[11px] font-semibold text-civic-text hover:border-civic-brass/70 active:scale-95 transition">index.html</button>
+              <button type="button" onclick="downloadSinglePwaFile('manifest.json')" class="px-2.5 py-1.5 rounded-lg bg-civic-bg border border-white/10 text-[11px] font-semibold text-civic-text hover:border-civic-brass/70 active:scale-95 transition">manifest.json</button>
+              <button type="button" onclick="downloadSinglePwaFile('sw.js')" class="px-2.5 py-1.5 rounded-lg bg-civic-bg border border-white/10 text-[11px] font-semibold text-civic-text hover:border-civic-brass/70 active:scale-95 transition">sw.js</button>
+              <button type="button" onclick="downloadSinglePwaFile('icon-192.png')" class="px-2.5 py-1.5 rounded-lg bg-civic-bg border border-white/10 text-[11px] font-semibold text-civic-text hover:border-civic-brass/70 active:scale-95 transition">icon-192.png</button>
+              <button type="button" onclick="downloadSinglePwaFile('icon-512.png')" class="px-2.5 py-1.5 rounded-lg bg-civic-bg border border-white/10 text-[11px] font-semibold text-civic-text hover:border-civic-brass/70 active:scale-95 transition">icon-512.png</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Reset Entire Game -->
+        <div id="settings-reset-section" class="pt-2 border-t border-white/10 hidden">
+          <button id="btn-reset-prompt" type="button" onclick="showResetConfirmation(true)" class="w-full min-h-[44px] rounded-xl bg-red-950/40 border border-red-500/45 text-red-300 font-bold text-sm hover:bg-red-950/70 active:scale-[0.98] transition">
+            Reset Entire Game
+          </button>
+          <div id="reset-confirm-row" class="hidden rounded-xl bg-red-950/70 border border-red-500/80 p-3 space-y-2">
+            <p class="text-xs text-red-100 text-center font-semibold">
+              Clear Round, Constitution Scoreboard, Edict history, and Scoring?
+            </p>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="showResetConfirmation(false)" class="min-h-[40px] rounded-lg bg-civic-elevated text-civic-text text-xs font-bold">Cancel</button>
+              <button type="button" onclick="confirmResetEntireGame()" class="min-h-[40px] rounded-lg bg-red-600 text-white text-xs font-extrabold">Yes, Reset Everything</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sticky Footer -->
+      <div class="px-5 py-3 border-t border-white/10 bg-civic-card shrink-0">
+        <button id="btn-save-settings" type="button" onclick="saveSettingsFromModal()" class="w-full min-h-[48px] rounded-xl bg-civic-brass text-civic-bg font-extrabold text-base hover:bg-civic-brassLight active:scale-[0.98] transition shadow-lg">Begin Round 1</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL: ALMANAC & END-GAME SCORING CALCULATOR
+  ========================================================== -->
+  <div id="modal-almanac" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-2 sm:p-4">
+    <div class="w-full max-w-4xl max-h-[94dvh] flex flex-col rounded-2xl bg-civic-card border border-civic-brass/60 shadow-2xl overflow-hidden">
+      <!-- Sticky Header & Tabs -->
+      <div class="px-4 sm:px-5 py-3 border-b border-white/10 bg-civic-card shrink-0 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span class="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-widest text-civic-brass">Republic Almanac</span>
+          <h2 class="font-display text-lg sm:text-xl font-bold text-civic-text">End-Game Scorer &amp; Reference</h2>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <div class="grid grid-cols-2 gap-1 bg-civic-bg p-1 rounded-xl border border-white/10">
+            <button id="almanac-tab-scoring" type="button" onclick="switchAlmanacTab('scoring')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition">
+              End-Game Scorer
+            </button>
+            <button id="almanac-tab-reference" type="button" onclick="switchAlmanacTab('reference')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition">
+              Quick Reference
+            </button>
+          </div>
+          <button type="button" onclick="closeAlmanacModal()" aria-label="Close Almanac" class="w-9 h-9 rounded-xl bg-civic-elevated text-civic-muted hover:text-civic-text flex items-center justify-center active:scale-95 transition">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Scrollable Body -->
+      <div class="overflow-y-auto p-4 sm:p-5 space-y-4">
+        <!-- TAB 1: END-GAME SCORING CALCULATOR -->
+        <div id="almanac-content-scoring" class="space-y-4">
+          <!-- Winner Banner + Clear Button -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-stretch">
+            <div id="scoring-winner-banner" class="md:col-span-8 rounded-2xl p-4 border-2 border-civic-brass bg-civic-brass/15 flex flex-col justify-center text-center">
+              <!-- Live Winner -->
+            </div>
+            <div id="scoring-centrist-box" class="md:col-span-4 rounded-2xl p-4 border flex flex-col justify-center">
+              <!-- Live Centrist Status -->
+            </div>
+          </div>
+
+          <!-- 4 Party Scoring Cards (2x2 on Landscape/Desktop, 1-col on Phone) -->
+          <div id="scoring-parties-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+
+          <!-- Live Independent Win Condition Tracker -->
+          <div class="rounded-2xl bg-civic-bg/80 border border-white/10 p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-extrabold uppercase tracking-widest text-civic-brass">Independent Win Conditions (Non-Exclusive)</h3>
+              <button type="button" onclick="resetScoringInputs()" class="text-xs font-semibold text-civic-muted hover:text-civic-text underline">
+                Clear Scoring Inputs
+              </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+              <div class="rounded-xl bg-civic-elevated p-2.5 border border-white/5">
+                <div class="font-bold text-civic-brass">Bard</div>
+                <p class="text-civic-text/85 mt-0.5">At least twice as much Influence as any other player on your Council.</p>
+              </div>
+              <div class="rounded-xl bg-civic-elevated p-2.5 border border-white/5">
+                <div class="font-bold text-civic-brass">Bureaucrat</div>
+                <p class="text-civic-text/85 mt-0.5">You are the Council Chair at the end of the game.</p>
+              </div>
+              <div class="rounded-xl bg-civic-elevated p-2.5 border border-white/5">
+                <div class="font-bold text-civic-brass">Jester</div>
+                <p class="text-civic-text/85 mt-0.5">Difference of 2 or more between the two Article types on the Jester Role card.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: QUICK REFERENCE -->
+        <div id="almanac-content-reference" class="hidden space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Parties & Virtues + Bonus Objectives -->
+            <div class="space-y-3">
+              <h3 class="text-xs font-extrabold uppercase tracking-widest text-civic-brass">Parties, Shared Virtues &amp; Bonus Objectives</h3>
+              <div id="ref-parties-list" class="space-y-2.5"></div>
+            </div>
+
+            <!-- Key Rules Reminders & Scoring Formula -->
+            <div class="space-y-3">
+              <h3 class="text-xs font-extrabold uppercase tracking-widest text-civic-brass">Key Rules Reminders</h3>
+              <div class="rounded-xl bg-civic-elevated border border-white/10 divide-y divide-white/10 text-sm">
+                <div class="p-3">
+                  <div class="font-bold text-civic-brass">Binding Sigils</div>
+                  <p class="text-civic-text/85 text-xs sm:text-sm mt-0.5">Any deal involving giving or trading a Sigil becomes binding. Players must make a good-faith effort to uphold binding deals. Other deals are non-binding (except immediate card trades).</p>
+                </div>
+                <div class="p-3">
+                  <div class="font-bold text-civic-brass">Gaining Influence</div>
+                  <p class="text-civic-text/85 text-xs sm:text-sm mt-0.5">When gaining Influence from the supply, players may ONLY gain Influence matching their Party's two Virtues (Independents may gain any). Other Virtues must be traded during Negotiations.</p>
+                </div>
+                <div class="p-3">
+                  <div class="font-bold text-civic-brass">Councils Are Subgames</div>
+                  <p class="text-civic-text/85 text-xs sm:text-sm mt-0.5">Role abilities and Edicts referencing "choose a player" or "each player" ONLY apply to players at your Council. No cross-Council interactions outside Negotiations.</p>
+                </div>
+                <div class="p-3">
+                  <div class="font-bold text-civic-brass">Party Scoring Formula</div>
+                  <ul class="text-civic-text/85 text-xs sm:text-sm mt-1 space-y-0.5">
+                    <li>• <strong>10 pts</strong> per Constitution Article matching Party Virtues</li>
+                    <li>• <strong>5 pts</strong> per Sigil held from other Parties &amp; Independents</li>
+                    <li>• <strong>1 pt</strong> for every 2 Influence cards in hand (any Virtue)</li>
+                    <li>• <strong>Bonus Objectives</strong> scored per Party member</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       APPLICATION ENGINE (SELF-CONTAINED VANILLA JS)
+  ========================================================== -->
+  <script data-app-script="true">
+    /* ===========================================================
+       1. CONSTANTS, VIRTUE METADATA & VERBATIM RULEBOOK EDICTS
+    ============================================================ */
+    const STORAGE_KEY = 'coalition_tv_companion_v2';
+
+    const VIRTUES = {
+      order: {
+        id: 'order',
+        name: 'Order',
+        color: '#4A89DC',
+        bgTint: 'rgba(74, 137, 220, 0.16)',
+        borderTint: 'rgba(74, 137, 220, 0.72)',
+        textLight: '#93C5FD',
+        svg: `<svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 18h18v2H3v-2zm0-2l2-9 4.5 4L12 5l2.5 6L19 7l2 9H3z"/></svg>`
+      },
+      wealth: {
+        id: 'wealth',
+        name: 'Wealth',
+        color: '#E5A93B',
+        bgTint: 'rgba(229, 169, 59, 0.16)',
+        borderTint: 'rgba(229, 169, 59, 0.72)',
+        textLight: '#FDE68A',
+        svg: `<svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 9.5v3c0 1.66 3.13 3 7 3s7-1.34 7-3v-3c-1.58 1.15-4.14 1.75-7 1.75S6.58 10.65 5 9.5zm0 5.5v3c0 1.66 3.13 3 7 3s7-1.34 7-3v-3c-1.58 1.15-4.14 1.75-7 1.75S6.58 16.15 5 15z"/></svg>`
+      },
+      freedom: {
+        id: 'freedom',
+        name: 'Freedom',
+        color: '#DC4C4C',
+        bgTint: 'rgba(220, 76, 76, 0.17)',
+        borderTint: 'rgba(220, 76, 76, 0.72)',
+        textLight: '#FCA5A5',
+        svg: `<svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.5 6.5c-1.8.6-3.4.5-4.8-.1 1.1-1 2-2.4 2.3-3.9-1.4.8-3 1.4-4.7 1.7-1.3-1.4-3.3-1.8-5.1-1-1.9.8-3.1 2.7-2.9 4.8-3.8-.2-7.1-2-9.4-4.8-.8 1.4-.4 3.2.9 4.2-.8 0-1.5-.2-2.2-.6 0 1.9 1.3 3.6 3.2 4-.7.2-1.4.2-2.1.1.6 1.7 2.2 2.9 4 3-1.5 1.2-3.4 1.8-5.3 1.7 1.9 1.2 4.1 1.9 6.5 1.9 7.8 0 12.2-6.5 12-12.4.8-.6 1.6-1.4 2.1-2.3-.5.2-1 .4-1.5.5l1.5-.8z" transform="translate(2, 1) scale(0.92)"/></svg>`
+      },
+      justice: {
+        id: 'justice',
+        name: 'Justice',
+        color: '#3CA368',
+        bgTint: 'rgba(60, 163, 104, 0.17)',
+        borderTint: 'rgba(60, 163, 104, 0.72)',
+        textLight: '#86EFAC',
+        svg: `<svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 3h2v2.1l6.2 1.4-.4 1.9-1.1-.2 2.3 5.3c0 1.7-1.6 3-3.5 3S13 15.2 13 13.5l2.3-5.8-2.3-.5V19h4v2H7v-2h4V7.2l-2.3.5L11 13.5c0 1.7-1.6 3-3.5 3S4 15.2 4 13.5l2.3-5.3-1.1.2-.4-1.9L11 5.1V3zM6.2 13.5h2.6L7.5 10.4 6.2 13.5zm9 0h2.6l-1.3-3.1-1.3 3.1z"/></svg>`
+      }
+    };
+
+    const EDICTS = {
+      justice: {
+        lesser: {
+          name: 'Alms',
+          text: "Each player declares honestly how much Influence they have in their hand. Each player who doesn't have the most Influence gains 1 Influence."
+        },
+        greater: {
+          name: 'Redistribute',
+          text: 'Each player gives all their Influence to the Council Chair. The Council Chair shuffles these Influence cards face-down, then deals them out at random to each player on the Council as evenly as possible.'
+        }
+      },
+      wealth: {
+        lesser: {
+          name: 'Donate',
+          text: 'The Council Chair chooses another player. The Council Chair and the chosen player each gain 2 Influence.'
+        },
+        greater: {
+          name: 'Spoils',
+          text: 'The Highest Bidder and the Council Chair each gain 4 Influence. Influence gained this way may be of any Virtues.'
+        }
+      },
+      freedom: {
+        lesser: {
+          name: 'Abdicate',
+          text: 'Each player besides the Council Chair gains 1 Influence. Then, the Council Chair places their Placard at the bottom of the Council List.'
+        },
+        greater: {
+          name: 'Depose',
+          text: 'Reverse the order of the Council List. (The top becomes the bottom, and vice versa. Arrange placards accordingly).'
+        }
+      },
+      order: {
+        lesser: {
+          name: 'Sumptuary Law',
+          text: 'Each player gains 1 Influence. The Council Chair chooses a player and a Virtue. That player reveals their hand, discards all Influence of that Virtue, then replaces each card discarded this way with Influence of another Virtue they could normally gain.'
+        },
+        greater: {
+          name: 'Inquisition',
+          text: 'Each player reveals their hand. The Council Chair chooses a player and a Virtue. That player becomes the Highest Bidder, discards all Influence of the chosen Virtue, then replaces each card discarded this way with Influence of another Virtue they could normally gain.'
+        }
+      }
+    };
+
+    const ALARM_STYLES = {
+      klaxon_bell: { label: 'Republic Klaxon & Bell', intervalMs: 2200 },
+      town_crier: { label: 'Urgent Town Crier Bell', intervalMs: 1650 },
+      buzzer_horn: { label: 'Buzzer Horn', intervalMs: 1950 }
+    };
+
+    const COUNCIL_STEPS = [
+      {
+        title: 'Prepare Bids',
+        desc: 'Secretly place bid Influence above your Bid Separator.'
+      },
+      {
+        title: 'Reveal Bids',
+        desc: 'Place bid Influence face-up on the table in front of you.'
+      },
+      {
+        title: 'Use Abilities',
+        desc: 'Council Chair down the list: reveal & use Role abilities.'
+      },
+      {
+        title: 'Determine Highest Bidder',
+        desc: 'Most cards bid gets token (Council Chair breaks ties).'
+      },
+      {
+        title: 'Determine Article',
+        desc: "Virtue with most bid cards wins Article (Chair breaks ties)."
+      }
+    ];
+
+    const PARTIES = [
+      {
+        id: 'clergy',
+        name: 'Clergy',
+        virtues: ['justice', 'order'],
+        bonusText: 'Score 7 points if there are at least two other players at your Council with an amount of Influence within 1 of the amount you have.'
+      },
+      {
+        id: 'nobles',
+        name: 'Nobles',
+        virtues: ['order', 'wealth'],
+        bonusText: "Score 7 points if a Noble is your Council's Chair, or score 3 points if they are not a Rebel."
+      },
+      {
+        id: 'merchants',
+        name: 'Merchants',
+        virtues: ['wealth', 'freedom'],
+        bonusText: 'Score 1 point for each Order or Justice Influence in your hand. (Also counted for total Influence!)'
+      },
+      {
+        id: 'rebels',
+        name: 'Rebels',
+        virtues: ['freedom', 'justice'],
+        bonusText: "If your Council's Chair is not a Noble, score 7 points."
+      }
+    ];
+
+    /* ===========================================================
+       2. DEFAULT STATE & PERSISTENCE
+    ============================================================ */
+    function createDefaultState(preservedSettings = null) {
+      const settings = preservedSettings ? { ...preservedSettings } : {
+        councils: 2,
+        timerDurationSec: 300,
+        alarmStyle: 'klaxon_bell',
+        masterVolume: 1.0,
+        muted: false,
+        soundOneMin: true,
+        soundTenSec: true
+      };
+
+      return {
+        initialized: false,
+        round: 1,
+        activePhase: 1,
+        settings,
+        timer: {
+          remainingSec: settings.timerDurationSec,
+          isRunning: false,
+          endTimestamp: null,
+          hasEnded: false,
+          warnedOneMin: settings.timerDurationSec <= 60
+        },
+        councilChecklist: [false, false, false, false, false],
+        articles: { order: 0, wealth: 0, freedom: 0, justice: 0 },
+        roundArticlesAdded: { order: 0, wealth: 0, freedom: 0, justice: 0 },
+        // Locked-in face-up Edict sides from BEFORE the current round (Rulebook: starts Justice & Freedom)
+        prevRoundLaw: { wj: 'justice', of: 'freedom' },
+        // Optional manual tie flip override for the current round only
+        tieOverrides: { wj: false, of: false },
+        endRoundChecklist: [false, false, false],
+        scoring: {
+          clergy: { sigils: 0, influence: 0, bonus: 0 },
+          nobles: { sigils: 0, influence: 0, bonus: 0 },
+          merchants: { sigils: 0, influence: 0, bonus: 0 },
+          rebels: { sigils: 0, influence: 0, bonus: 0 }
+        }
+      };
+    }
+
+    let state = loadState();
+    let timerIntervalId = null;
+    let lastTickedSecond = null;
+    let wakeLockSentinel = null;
+    let wakeLockDesired = false;
+    let toastTimeoutId = null;
+    let suggestedDurationSec = null;
+
+    // Draft object for Settings modal
+    let modalDraft = {
+      councils: 2,
+      alarmStyle: 'klaxon_bell',
+      masterVolume: 1.0
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultState();
+        const parsed = JSON.parse(raw);
+        const def = createDefaultState();
+        return {
+          ...def,
+          ...parsed,
+          settings: { ...def.settings, ...(parsed.settings || {}) },
+          timer: { ...def.timer, ...(parsed.timer || {}) },
+          articles: { ...def.articles, ...(parsed.articles || {}) },
+          roundArticlesAdded: { ...def.roundArticlesAdded, ...(parsed.roundArticlesAdded || {}) },
+          prevRoundLaw: { ...def.prevRoundLaw, ...(parsed.prevRoundLaw || {}) },
+          tieOverrides: { ...def.tieOverrides, ...(parsed.tieOverrides || {}) },
+          scoring: {
+            clergy: { ...def.scoring.clergy, ...(parsed.scoring?.clergy || {}) },
+            nobles: { ...def.scoring.nobles, ...(parsed.scoring?.nobles || {}) },
+            merchants: { ...def.scoring.merchants, ...(parsed.scoring?.merchants || {}) },
+            rebels: { ...def.scoring.rebels, ...(parsed.scoring?.rebels || {}) }
+          }
+        };
+      } catch (err) {
+        console.warn('Failed to parse saved state:', err);
+        return createDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.warn('localStorage unavailable:', err);
+      }
+    }
+
+    function getGreaterThreshold() {
+      // 1C->2, 2C->3, 3C->4, 4C->5
+      return state.settings.councils + 1;
+    }
+
+    /* ===========================================================
+       3. HIGH-IMPACT WEB AUDIO ENGINE (COMPRESSOR + MASTER GAIN)
+    ============================================================ */
+    let audioCtx = null;
+    let masterGain = null;
+    let compressor = null;
+
+    const alarmRunner = {
+      active: false,
+      isTest: false,
+      intervalId: null,
+      autoStopId: null,
+      nodes: []
+    };
+
+    function ensureAudioEngine() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        if (!audioCtx) {
+          audioCtx = new AudioCtx();
+          masterGain = audioCtx.createGain();
+          compressor = audioCtx.createDynamicsCompressor();
+          // Punchy broadcast-style limiting for loud, crisp TV speakers without distortion
+          compressor.threshold.setValueAtTime(-12, audioCtx.currentTime);
+          compressor.knee.setValueAtTime(10, audioCtx.currentTime);
+          compressor.ratio.setValueAtTime(12, audioCtx.currentTime);
+          compressor.attack.setValueAtTime(0.003, audioCtx.currentTime);
+          compressor.release.setValueAtTime(0.15, audioCtx.currentTime);
+
+          masterGain.connect(compressor);
+          compressor.connect(audioCtx.destination);
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        syncMasterGain();
+        return audioCtx;
+      } catch (err) {
+        return null;
+      }
+    }
+
+    function syncMasterGain(overrideVol = null) {
+      if (!audioCtx || !masterGain) return;
+      const vol = state.settings.muted ? 0 : (overrideVol !== null ? overrideVol : state.settings.masterVolume);
+      masterGain.gain.setTargetAtTime(Math.max(0, Math.min(1.4, vol * 1.25)), audioCtx.currentTime, 0.015);
+    }
+
+    function registerAlarmNode(node) {
+      alarmRunner.nodes.push(node);
+    }
+
+    function killActiveAlarmNodes() {
+      alarmRunner.nodes.forEach(n => {
+        try {
+          if (typeof n.stop === 'function') n.stop();
+        } catch (e) {}
+        try {
+          n.disconnect();
+        } catch (e) {}
+      });
+      alarmRunner.nodes = [];
+    }
+
+    // STYLE 1: Republic Klaxon & Bell — Dramatic brassy fanfare horn + heavy cathedral bell + piercing overtones
+    function playKlaxonAndBellBurst(ctx, startTime) {
+      // A. Brassy Fanfare Klaxon Horn (2 punchy blasts)
+      const blasts = [
+        { offset: 0.0, dur: 0.44, freqs: [440, 659.25, 880] },
+        { offset: 0.54, dur: 0.72, freqs: [466.16, 698.46, 932.33] } // Rising semitone tension!
+      ];
+
+      blasts.forEach(b => {
+        const t0 = startTime + b.offset;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(900, t0);
+        filter.frequency.exponentialRampToValueAtTime(3800, t0 + 0.06);
+        filter.frequency.setValueAtTime(3200, t0 + b.dur * 0.75);
+        filter.Q.setValueAtTime(3.5, t0);
+        filter.connect(masterGain);
+
+        b.freqs.forEach((f, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = idx === 0 ? 'sawtooth' : (idx === 1 ? 'sawtooth' : 'triangle');
+          osc.frequency.setValueAtTime(f, t0);
+          // Slight detune chorus for huge brass ensemble thickness
+          osc.detune.setValueAtTime((idx - 1) * 7, t0);
+
+          const peak = idx === 0 ? 0.34 : 0.24;
+          gain.gain.setValueAtTime(0.0001, t0);
+          gain.gain.exponentialRampToValueAtTime(peak, t0 + 0.018);
+          gain.gain.setValueAtTime(peak * 0.9, t0 + b.dur - 0.05);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + b.dur);
+
+          osc.connect(gain);
+          gain.connect(filter);
+          osc.start(t0);
+          osc.stop(t0 + b.dur + 0.04);
+          registerAlarmNode(osc);
+        });
+      });
+
+      // B. Heavy Metallic Cathedral Bell Strikes layered at 0.0s and 0.54s
+      [0.0, 0.54].forEach((offset, hitIdx) => {
+        const t0 = startTime + offset;
+        const partials = [
+          { f: 220, g: 0.42, d: 1.55, type: 'sine' },
+          { f: 440, g: 0.30, d: 1.35, type: 'triangle' },
+          { f: 587.33, g: 0.24, d: 1.15, type: 'sine' },
+          { f: 880, g: 0.22, d: 1.0, type: 'sine' },
+          { f: 1318.5, g: 0.20, d: 0.85, type: 'sine' },
+          { f: 2093, g: 0.16, d: 0.55, type: 'sine' } // Piercing metallic shimmer
+        ];
+        partials.forEach(p => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = p.type;
+          osc.frequency.setValueAtTime(p.f * (hitIdx === 1 ? 1.06 : 1), t0);
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.exponentialRampToValueAtTime(p.g, t0 + 0.008);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + p.d);
+          osc.connect(g);
+          g.connect(masterGain);
+          osc.start(t0);
+          osc.stop(t0 + p.d + 0.04);
+          registerAlarmNode(osc);
+        });
+      });
+    }
+
+    // STYLE 2: Urgent Town Crier Bell — Rapid, loud, metallic double-ringing bronze bell bursts
+    function playTownCrierBurst(ctx, startTime) {
+      const strikeOffsets = [0.0, 0.22, 0.58, 0.80];
+      strikeOffsets.forEach((off, idx) => {
+        const t0 = startTime + off;
+        const pitchShift = idx % 2 === 0 ? 1.0 : 1.045;
+        const partials = [
+          { f: 523.25, g: 0.38, d: 0.72, type: 'triangle' },
+          { f: 1046.5, g: 0.32, d: 0.62, type: 'sine' },
+          { f: 1412.0, g: 0.26, d: 0.52, type: 'sine' }, // Inharmonic bronze bell partial
+          { f: 2093.0, g: 0.24, d: 0.42, type: 'sine' },
+          { f: 2840.0, g: 0.18, d: 0.32, type: 'sine' }
+        ];
+        partials.forEach(p => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = p.type;
+          osc.frequency.setValueAtTime(p.f * pitchShift, t0);
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.exponentialRampToValueAtTime(p.g, t0 + 0.005);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + p.d);
+          osc.connect(g);
+          g.connect(masterGain);
+          osc.start(t0);
+          osc.stop(t0 + p.d + 0.03);
+          registerAlarmNode(osc);
+        });
+      });
+    }
+
+    // STYLE 3: Buzzer Horn — Loud unmistakable arena dual-tone buzzer in 3-blast pulses
+    function playBuzzerHornBurst(ctx, startTime) {
+      const pulses = [
+        { off: 0.0, dur: 0.30 },
+        { off: 0.40, dur: 0.30 },
+        { off: 0.80, dur: 0.58 }
+      ];
+      const freqs = [185.0, 233.08, 370.0, 466.16]; // Classic punchy dual-tone stadium buzzer
+
+      pulses.forEach(p => {
+        const t0 = startTime + p.off;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(850, t0);
+        filter.Q.setValueAtTime(0.8, t0);
+        filter.connect(masterGain);
+
+        freqs.forEach((f, idx) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = idx % 2 === 0 ? 'sawtooth' : 'square';
+          osc.frequency.setValueAtTime(f, t0);
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.exponentialRampToValueAtTime(0.28, t0 + 0.012);
+          g.gain.setValueAtTime(0.26, t0 + p.dur - 0.03);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + p.dur);
+
+          osc.connect(g);
+          g.connect(filter);
+          osc.start(t0);
+          osc.stop(t0 + p.dur + 0.03);
+          registerAlarmNode(osc);
+        });
+      });
+    }
+
+    function playSingleAlarmBurst(styleId) {
+      const ctx = ensureAudioEngine();
+      if (!ctx) return;
+      const now = ctx.currentTime + 0.01;
+      if (styleId === 'town_crier') {
+        playTownCrierBurst(ctx, now);
+      } else if (styleId === 'buzzer_horn') {
+        playBuzzerHornBurst(ctx, now);
+      } else {
+        playKlaxonAndBellBurst(ctx, now);
+      }
+    }
+
+    function startRepeatingAlarm(isTest = false, overrideStyle = null) {
+      stopAlarm();
+      if (state.settings.muted && !isTest) return;
+
+      const styleId = overrideStyle || state.settings.alarmStyle || 'klaxon_bell';
+      const meta = ALARM_STYLES[styleId] || ALARM_STYLES.klaxon_bell;
+
+      // Temporarily unmute gain if testing explicitly
+      const ctx = ensureAudioEngine();
+      if (!ctx) return;
+      if (isTest) {
+        const testVol = modalDraft ? modalDraft.masterVolume : state.settings.masterVolume;
+        masterGain.gain.setTargetAtTime(Math.max(0.15, testVol * 1.25), ctx.currentTime, 0.01);
+      }
+
+      alarmRunner.active = true;
+      alarmRunner.isTest = isTest;
+
+      playSingleAlarmBurst(styleId);
+      alarmRunner.intervalId = setInterval(() => {
+        if (!alarmRunner.active) return;
+        playSingleAlarmBurst(styleId);
+      }, meta.intervalMs);
+
+      // Safety auto-stop: 30s for live 0:00 alarm, 6.5s for test burst
+      alarmRunner.autoStopId = setTimeout(() => {
+        stopAlarm();
+      }, isTest ? 6500 : 30000);
+
+      updateTestAlarmButtonsUI();
+    }
+
+    function stopAlarm() {
+      alarmRunner.active = false;
+      alarmRunner.isTest = false;
+      if (alarmRunner.intervalId) {
+        clearInterval(alarmRunner.intervalId);
+        alarmRunner.intervalId = null;
+      }
+      if (alarmRunner.autoStopId) {
+        clearTimeout(alarmRunner.autoStopId);
+        alarmRunner.autoStopId = null;
+      }
+      killActiveAlarmNodes();
+      syncMasterGain();
+      updateTestAlarmButtonsUI();
+    }
+
+    function toggleTestAlarm() {
+      if (alarmRunner.active && alarmRunner.isTest) {
+        stopAlarm();
+        showToast('Alarm test stopped.');
+      } else {
+        const settingsOpen = !document.getElementById('modal-settings').classList.contains('hidden');
+        const styleToPlay = settingsOpen ? modalDraft.alarmStyle : state.settings.alarmStyle;
+        startRepeatingAlarm(true, styleToPlay);
+        showToast(`Testing: ${ALARM_STYLES[styleToPlay].label} (tap again to stop)`);
+      }
+    }
+
+    function updateTestAlarmButtonsUI() {
+      const quickBtn = document.getElementById('btn-quick-test-alarm');
+      const modalBtn = document.getElementById('btn-modal-test-alarm');
+      const modalLbl = document.getElementById('label-modal-test-alarm');
+
+      if (alarmRunner.active && alarmRunner.isTest) {
+        quickBtn.className = 'top-util-btn-sq h-8 sm:h-9 w-8 sm:w-9 rounded-lg bg-red-600 border border-red-300 flex items-center justify-center text-white animate-pulse active:scale-95 transition';
+        if (modalBtn && modalLbl) {
+          modalBtn.className = 'px-3.5 py-1.5 rounded-lg bg-amber-500 text-civic-bg text-xs font-extrabold tracking-wide active:scale-95 transition flex items-center gap-1.5 shadow animate-pulse';
+          modalLbl.textContent = 'STOP TEST';
+        }
+      } else {
+        quickBtn.className = 'top-util-btn-sq h-8 sm:h-9 w-8 sm:w-9 rounded-lg bg-civic-card border border-civic-brass/40 flex items-center justify-center text-civic-brass hover:bg-civic-brass/15 active:scale-95 transition';
+        if (modalBtn && modalLbl) {
+          modalBtn.className = 'px-3.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-extrabold tracking-wide active:scale-95 transition flex items-center gap-1.5 shadow';
+          modalLbl.textContent = 'TEST ALARM NOW';
+        }
+      }
+    }
+
+    // 1-Minute Warning: Clear loud brass double-chime
+    function playOneMinuteWarningChime() {
+      if (state.settings.muted || !state.settings.soundOneMin) return;
+      const ctx = ensureAudioEngine();
+      if (!ctx) return;
+
+      const strike = (freq, startTime, dur) => {
+        [1, 2, 3].forEach((mult, idx) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = idx === 0 ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(freq * mult, startTime);
+          const amp = idx === 0 ? 0.36 : (idx === 1 ? 0.18 : 0.09);
+          g.gain.setValueAtTime(0.0001, startTime);
+          g.gain.exponentialRampToValueAtTime(amp, startTime + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.0001, startTime + dur);
+          osc.connect(g);
+          g.connect(masterGain);
+          osc.start(startTime);
+          osc.stop(startTime + dur + 0.05);
+        });
+      };
+
+      const now = ctx.currentTime + 0.01;
+      strike(587.33, now, 0.85);        // D5
+      strike(880.00, now + 0.24, 1.25); // A5
+    }
+
+    // Final 10-Second Countdown Ticks (increasing volume; final 3s emphasized)
+    function playCountdownTick(secLeft) {
+      if (state.settings.muted || !state.settings.soundTenSec) return;
+      const ctx = ensureAudioEngine();
+      if (!ctx) return;
+
+      const now = ctx.currentTime + 0.005;
+      // Ramp loudness smoothly from 10 down to 1
+      const ramp = 0.28 + ((10 - secLeft) / 9) * 0.45;
+      const isFinalThree = secLeft <= 3;
+
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = isFinalThree ? 'sawtooth' : 'triangle';
+      osc.frequency.setValueAtTime(isFinalThree ? 1174.66 : 880, now);
+
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.exponentialRampToValueAtTime(ramp, now + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + (isFinalThree ? 0.14 : 0.085));
+
+      osc.connect(g);
+      g.connect(masterGain);
+      osc.start(now);
+      osc.stop(now + 0.16);
+
+      if (isFinalThree) {
+        const osc2 = ctx.createOscillator();
+        const g2 = ctx.createGain();
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(1760, now);
+        g2.gain.setValueAtTime(0.0001, now);
+        g2.gain.exponentialRampToValueAtTime(ramp * 0.65, now + 0.005);
+        g2.gain.exponentialRampToValueAtTime(0.0001, now + 0.15);
+        osc2.connect(g2);
+        g2.connect(masterGain);
+        osc2.start(now);
+        osc2.stop(now + 0.17);
+      }
+    }
+
+    function triggerOneMinuteVisualFlash() {
+      const el = document.getElementById('one-min-flash');
+      el.classList.remove('hidden', 'animate-one-min-flash');
+      void el.offsetWidth; // Force reflow for re-trigger
+      el.classList.add('animate-one-min-flash');
+      setTimeout(() => {
+        el.classList.add('hidden');
+        el.classList.remove('animate-one-min-flash');
+      }, 3700);
+    }
+
+    function toggleMasterMute() {
+      state.settings.muted = !state.settings.muted;
+      if (state.settings.muted && alarmRunner.active) {
+        stopAlarm();
+      }
+      syncMasterGain();
+      saveState();
+      renderSoundButtonUI();
+      showToast(state.settings.muted ? 'Audio muted.' : 'Audio enabled.');
+    }
+
+    function renderSoundButtonUI() {
+      const btn = document.getElementById('btn-sound-toggle');
+      if (state.settings.muted) {
+        btn.className = 'top-util-btn-sq h-8 sm:h-9 w-8 sm:w-9 rounded-lg bg-red-950/60 border border-red-500/50 flex items-center justify-center text-red-300 active:scale-95 transition';
+        btn.innerHTML = `<svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`;
+      } else {
+        btn.className = 'top-util-btn-sq h-8 sm:h-9 w-8 sm:w-9 rounded-lg bg-civic-card border border-white/15 flex items-center justify-center text-civic-brass hover:border-civic-brass/70 active:scale-95 transition';
+        btn.innerHTML = `<svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`;
+      }
+    }
+
+    /* ===========================================================
+       4. FULLSCREEN API & WAKE LOCK API
+    ============================================================ */
+    async function toggleFullscreen() {
+      try {
+        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+          const el = document.documentElement;
+          if (el.requestFullscreen) {
+            await el.requestFullscreen();
+          } else if (el.webkitRequestFullscreen) {
+            el.webkitRequestFullscreen();
+          } else {
+            showToast('Fullscreen is not supported in this browser.', 'warn');
+          }
+        } else {
+          if (document.exitFullscreen) {
+            await document.exitFullscreen();
+          } else if (document.webkitExitFullscreen) {
+            document.webkitExitFullscreen();
+          }
+        }
+      } catch (err) {
+        showToast('Fullscreen unavailable in this view.', 'warn');
+      }
+      updateFullscreenUI();
+    }
+
+    function updateFullscreenUI() {
+      const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      document.getElementById('icon-fs-enter').classList.toggle('hidden', isFs);
+      document.getElementById('icon-fs-exit').classList.toggle('hidden', !isFs);
+      const btn = document.getElementById('btn-fullscreen');
+      btn.className = isFs
+        ? 'top-util-btn-sq h-8 sm:h-9 w-8 sm:w-9 rounded-lg bg-civic-brass/20 border border-civic-brass flex items-center justify-center text-civic-brass active:scale-95 transition'
+        : 'top-util-btn-sq h-8 sm:h-9 w-8 sm:w-9 rounded-lg bg-civic-card border border-white/15 flex items-center justify-center text-civic-muted hover:text-civic-text hover:border-civic-brass/60 active:scale-95 transition';
+    }
+
+    document.addEventListener('fullscreenchange', updateFullscreenUI);
+    document.addEventListener('webkitfullscreenchange', updateFullscreenUI);
+
+    async function requestWakeLock(silent = false) {
+      if (!('wakeLock' in navigator)) {
+        wakeLockDesired = false;
+        updateWakeLockUI();
+        if (!silent) showToast('Screen Wake Lock is not supported here.', 'warn');
+        return;
+      }
+      try {
+        wakeLockSentinel = await navigator.wakeLock.request('screen');
+        wakeLockDesired = true;
+        wakeLockSentinel.addEventListener('release', () => {
+          wakeLockSentinel = null;
+          updateWakeLockUI();
+        });
+        updateWakeLockUI();
+        if (!silent) showToast('Wake Lock ON — phone will stay awake while casting.');
+      } catch (err) {
+        wakeLockDesired = false;
+        wakeLockSentinel = null;
+        updateWakeLockUI();
+        if (!silent) showToast('Wake Lock unavailable in this view.', 'warn');
+      }
+    }
+
+    async function releaseWakeLock(silent = false) {
+      wakeLockDesired = false;
+      if (wakeLockSentinel) {
+        try { await wakeLockSentinel.release(); } catch (e) {}
+        wakeLockSentinel = null;
+      }
+      updateWakeLockUI();
+      if (!silent) showToast('Wake Lock turned off.');
+    }
+
+    function toggleWakeLock() {
+      if (wakeLockSentinel || wakeLockDesired) {
+        releaseWakeLock(false);
+      } else {
+        requestWakeLock(false);
+      }
+    }
+
+    function updateWakeLockUI() {
+      const btn = document.getElementById('btn-wakelock');
+      const dot = document.getElementById('dot-wakelock');
+      const isActive = Boolean(wakeLockSentinel);
+      if (isActive) {
+        btn.className = 'top-util-btn h-8 sm:h-9 px-2 rounded-lg bg-civic-brass/20 border border-civic-brass flex items-center gap-1 text-[11px] font-bold text-civic-brass active:scale-95 transition';
+        dot.className = 'w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]';
+      } else {
+        btn.className = 'top-util-btn h-8 sm:h-9 px-2 rounded-lg bg-civic-card border border-white/15 flex items-center gap-1 text-[11px] font-bold text-civic-muted hover:text-civic-text active:scale-95 transition';
+        dot.className = 'w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-zinc-500';
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && wakeLockDesired && !wakeLockSentinel) {
+        requestWakeLock(true);
+      }
+    });
+
+    /* ===========================================================
+       5. TOAST NOTIFICATIONS
+    ============================================================ */
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const box = document.getElementById('toast-box');
+      const icon = document.getElementById('toast-icon');
+      const msg = document.getElementById('toast-message');
+
+      msg.textContent = message;
+      if (type === 'warn') {
+        box.className = 'rounded-xl bg-amber-950/95 border border-amber-500/80 px-4 py-2.5 shadow-2xl flex items-center gap-2.5 text-xs sm:text-sm font-semibold text-amber-100';
+        icon.innerHTML = `<svg class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`;
+      } else {
+        box.className = 'rounded-xl bg-civic-elevated/95 border border-civic-brass/80 px-4 py-2.5 shadow-2xl flex items-center gap-2.5 text-xs sm:text-sm font-semibold text-civic-text';
+        icon.innerHTML = `<svg class="w-4 h-4 text-civic-brass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`;
+      }
+
+      container.classList.remove('opacity-0', 'translate-y-4');
+      container.classList.add('opacity-100', 'translate-y-0');
+
+      if (toastTimeoutId) clearTimeout(toastTimeoutId);
+      toastTimeoutId = setTimeout(() => {
+        container.classList.remove('opacity-100', 'translate-y-0');
+        container.classList.add('opacity-0', 'translate-y-4');
+      }, 2600);
+    }
+
+    /* ===========================================================
+       6. PHASE NAVIGATION
+    ============================================================ */
+    function setPhase(phaseNum) {
+      state.activePhase = phaseNum;
+      saveState();
+      renderAll();
+    }
+
+    function goToCouncilPhase() {
+      if (state.timer.isRunning) pauseTimerInternal();
+      stopAlarm();
+      hideAlarmTakeover();
+      setPhase(2);
+    }
+
+    function dismissAlarmOnly() {
+      stopAlarm();
+      hideAlarmTakeover();
+    }
+
+    function dismissAlarmAndStartCouncil() {
+      stopAlarm();
+      hideAlarmTakeover();
+      setPhase(2);
+    }
+
+    function showAlarmTakeover() {
+      const ov = document.getElementById('alarm-takeover-overlay');
+      ov.classList.remove('hidden');
+      ov.classList.add('flex');
+    }
+
+    function hideAlarmTakeover() {
+      const ov = document.getElementById('alarm-takeover-overlay');
+      ov.classList.add('hidden');
+      ov.classList.remove('flex');
+    }
+
+    /* ===========================================================
+       7. PHASE I: DRIFT-FREE NEGOTIATION TIMER & TV GLANCE PANEL
+    ============================================================ */
+    function formatMMSS(totalSec) {
+      const clamped = Math.max(0, Math.ceil(totalSec));
+      const m = Math.floor(clamped / 60);
+      const s = clamped % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function startTimerLoop() {
+      if (timerIntervalId) clearInterval(timerIntervalId);
+      timerIntervalId = setInterval(tickTimer, 150);
+    }
+
+    function stopTimerLoop() {
+      if (timerIntervalId) {
+        clearInterval(timerIntervalId);
+        timerIntervalId = null;
+      }
+    }
+
+    function toggleTimer() {
+      ensureAudioEngine();
+      stopAlarm();
+      hideAlarmTakeover();
+
+      if (state.timer.isRunning) {
+        pauseTimerInternal();
+      } else {
+        if (state.timer.remainingSec <= 0) {
+          state.timer.remainingSec = state.settings.timerDurationSec;
+          state.timer.hasEnded = false;
+          state.timer.warnedOneMin = state.timer.remainingSec <= 60;
+        }
+        state.timer.isRunning = true;
+        state.timer.endTimestamp = Date.now() + state.timer.remainingSec * 1000;
+        lastTickedSecond = Math.ceil(state.timer.remainingSec);
+        startTimerLoop();
+      }
+      saveState();
+      renderTimerUI();
+    }
+
+    function pauseTimerInternal() {
+      if (state.timer.isRunning && state.timer.endTimestamp) {
+        state.timer.remainingSec = Math.max(0, (state.timer.endTimestamp - Date.now()) / 1000);
+      }
+      state.timer.isRunning = false;
+      state.timer.endTimestamp = null;
+      stopTimerLoop();
+    }
+
+    function resetTimer() {
+      stopTimerLoop();
+      stopAlarm();
+      hideAlarmTakeover();
+      state.timer.isRunning = false;
+      state.timer.endTimestamp = null;
+      state.timer.remainingSec = state.settings.timerDurationSec;
+      state.timer.hasEnded = false;
+      state.timer.warnedOneMin = state.timer.remainingSec <= 60;
+      lastTickedSecond = null;
+      saveState();
+      renderTimerUI();
+    }
+
+    function applyQuickPreset(sec) {
+      ensureAudioEngine();
+      stopTimerLoop();
+      stopAlarm();
+      hideAlarmTakeover();
+      state.settings.timerDurationSec = sec;
+      state.timer.isRunning = false;
+      state.timer.endTimestamp = null;
+      state.timer.remainingSec = sec;
+      state.timer.hasEnded = false;
+      state.timer.warnedOneMin = sec <= 60;
+      lastTickedSecond = null;
+      saveState();
+      renderTimerUI();
+      showToast(`Negotiation timer set to ${formatMMSS(sec)}`);
+    }
+
+    function adjustTimer(deltaSec) {
+      ensureAudioEngine();
+      if (state.timer.isRunning && state.timer.endTimestamp) {
+        const currentRemaining = Math.max(0, (state.timer.endTimestamp - Date.now()) / 1000);
+        const nextRemaining = Math.max(0, currentRemaining + deltaSec);
+        state.timer.remainingSec = nextRemaining;
+        state.timer.endTimestamp = Date.now() + nextRemaining * 1000;
+      } else {
+        state.timer.remainingSec = Math.max(0, state.timer.remainingSec + deltaSec);
+      }
+
+      if (state.timer.remainingSec > 0) {
+        state.timer.hasEnded = false;
+        hideAlarmTakeover();
+        stopAlarm();
+      }
+      if (state.timer.remainingSec > 60) {
+        state.timer.warnedOneMin = false;
+      }
+      saveState();
+      renderTimerUI();
+    }
+
+    function tickTimer() {
+      if (!state.timer.isRunning || !state.timer.endTimestamp) {
+        stopTimerLoop();
+        return;
+      }
+
+      const remaining = Math.max(0, (state.timer.endTimestamp - Date.now()) / 1000);
+      const secCeil = Math.ceil(remaining);
+      state.timer.remainingSec = remaining;
+
+      if (secCeil !== lastTickedSecond) {
+        lastTickedSecond = secCeil;
+
+        // 1-Minute Warning
+        if (secCeil === 60 && !state.timer.warnedOneMin) {
+          state.timer.warnedOneMin = true;
+          playOneMinuteWarningChime();
+          triggerOneMinuteVisualFlash();
+        }
+
+        // Final 10-Second Ticks
+        if (secCeil <= 10 && secCeil >= 1) {
+          playCountdownTick(secCeil);
+        }
+      }
+
+      // Timer Reaches 0:00 -> Full Alarm & Visual Takeover!
+      if (remaining <= 0) {
+        state.timer.remainingSec = 0;
+        state.timer.isRunning = false;
+        state.timer.endTimestamp = null;
+        state.timer.hasEnded = true;
+        stopTimerLoop();
+        saveState();
+        renderTimerUI();
+        showAlarmTakeover();
+        startRepeatingAlarm(false);
+        if (navigator.vibrate) {
+          try { navigator.vibrate([400, 150, 400, 150, 600]); } catch (e) {}
+        }
+        return;
+      }
+
+      renderTimerUI();
+    }
+
+    function renderTimerUI() {
+      const display = document.getElementById('timer-display');
+      const barFill = document.getElementById('timer-linear-fill');
+      const card = document.getElementById('timer-stage-card');
+      const pill = document.getElementById('timer-state-pill');
+      const caption = document.getElementById('timer-status-caption');
+      const alarmCap = document.getElementById('timer-alarm-caption');
+      const btnToggle = document.getElementById('btn-timer-toggle');
+      const iconPlay = document.getElementById('icon-timer-play');
+      const iconPause = document.getElementById('icon-timer-pause');
+      const lblToggle = document.getElementById('label-timer-toggle');
+
+      const sec = state.timer.remainingSec;
+      const secCeil = Math.ceil(sec);
+      const total = Math.max(1, state.settings.timerDurationSec);
+      const pct = Math.min(100, Math.max(0, (sec / total) * 100));
+
+      display.textContent = formatMMSS(sec);
+      barFill.style.width = `${pct.toFixed(2)}%`;
+
+      const styleLabel = (ALARM_STYLES[state.settings.alarmStyle] || ALARM_STYLES.klaxon_bell).label;
+      alarmCap.textContent = state.settings.muted ? 'Audio Muted' : `Alarm: ${styleLabel}`;
+
+      // Reset urgency card classes
+      card.classList.remove('animate-pulse-crimson', 'border-red-500/80', 'border-amber-500/70');
+
+      if (state.timer.hasEnded || secCeil === 0) {
+        display.className = 'timer-digits font-black tabular-nums text-red-400 select-none';
+        barFill.className = 'h-full rounded-full bg-red-500';
+        pill.textContent = "Time's Up";
+        pill.className = 'px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-extrabold uppercase tracking-wider bg-red-950 text-red-300 border border-red-500/70 shrink-0';
+        caption.textContent = 'Negotiations Closed — Proceed to Councils';
+        caption.className = 'uppercase tracking-wider text-red-400 font-bold';
+      } else if (secCeil <= 15) {
+        display.className = 'timer-digits font-black tabular-nums text-red-400 select-none';
+        barFill.className = 'h-full rounded-full bg-red-500';
+        if (state.timer.isRunning) card.classList.add('animate-pulse-crimson');
+        pill.textContent = state.timer.isRunning ? 'Final Seconds' : 'Paused';
+        pill.className = 'px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-extrabold uppercase tracking-wider bg-red-950/90 text-red-300 border border-red-500/60 shrink-0';
+        caption.textContent = 'Wrap Up Final Trades!';
+        caption.className = 'uppercase tracking-wider text-red-400 font-bold';
+      } else if (secCeil <= 60) {
+        display.className = 'timer-digits font-black tabular-nums text-amber-400 select-none';
+        barFill.className = 'h-full rounded-full bg-amber-400';
+        card.classList.add('border-amber-500/70');
+        pill.textContent = state.timer.isRunning ? 'Under 1 Min' : 'Paused';
+        pill.className = 'px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-extrabold uppercase tracking-wider bg-amber-950/90 text-amber-300 border border-amber-500/60 shrink-0';
+        caption.textContent = 'Final Minute of Negotiations';
+        caption.className = 'uppercase tracking-wider text-amber-300 font-bold';
+      } else {
+        display.className = 'timer-digits font-black tabular-nums text-civic-text select-none';
+        barFill.className = 'h-full rounded-full bg-civic-brass';
+        pill.textContent = state.timer.isRunning ? 'Active' : (secCeil === total ? 'Ready' : 'Paused');
+        pill.className = state.timer.isRunning
+          ? 'px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-extrabold uppercase tracking-wider bg-emerald-950/90 text-emerald-300 border border-emerald-500/60 shrink-0'
+          : 'px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-extrabold uppercase tracking-wider bg-civic-elevated text-civic-muted border border-white/10 shrink-0';
+        caption.textContent = state.timer.isRunning ? 'Diplomacy & Trading Open' : 'Tap Start to Begin Negotiations';
+        caption.className = 'uppercase tracking-wider text-civic-muted';
+      }
+
+      if (state.timer.isRunning) {
+        iconPlay.classList.add('hidden');
+        iconPause.classList.remove('hidden');
+        lblToggle.textContent = 'PAUSE';
+        btnToggle.className = 'col-span-12 sm:col-span-6 min-h-[48px] sm:min-h-[54px] lg:min-h-[60px] compact-btn rounded-xl font-extrabold text-base sm:text-lg lg:text-xl tracking-wide flex items-center justify-center gap-2 shadow-lg active:scale-[0.98] transition bg-amber-500/20 border-2 border-amber-400 text-amber-200 hover:bg-amber-500/30';
+      } else {
+        iconPlay.classList.remove('hidden');
+        iconPause.classList.add('hidden');
+        lblToggle.textContent = (secCeil === 0) ? 'RESTART' : (secCeil < total ? 'RESUME' : 'START');
+        btnToggle.className = 'col-span-12 sm:col-span-6 min-h-[48px] sm:min-h-[54px] lg:min-h-[60px] compact-btn rounded-xl font-extrabold text-base sm:text-lg lg:text-xl tracking-wide flex items-center justify-center gap-2 shadow-lg active:scale-[0.98] transition bg-civic-brass text-civic-bg hover:bg-civic-brassLight';
+      }
+
+      // Highlight matching quick duration preset
+      [180, 300, 420].forEach(p => {
+        const el = document.getElementById(`quick-preset-${p}`);
+        if (state.settings.timerDurationSec === p) {
+          el.className = 'py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-extrabold border border-civic-brass bg-civic-brass/20 text-civic-brassLight transition active:scale-95 tabular-nums';
+        } else {
+          el.className = 'py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold border border-white/10 bg-civic-elevated text-civic-muted hover:text-civic-text transition active:scale-95 tabular-nums';
+        }
+      });
+    }
+
+    function renderGlancePanel() {
+      const threshold = getGreaterThreshold();
+      const crossed = getReachedThresholds().length;
+
+      const pill = document.getElementById('glance-thresholds-pill');
+      pill.textContent = `${crossed}/2 to End`;
+      pill.className = crossed >= 2
+        ? 'px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-extrabold border bg-civic-brass text-civic-bg border-amber-200 whitespace-nowrap shrink-0'
+        : 'px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-extrabold border bg-civic-elevated text-civic-text border-civic-brass/40 whitespace-nowrap shrink-0';
+
+      // 4 Virtue Mini Cards (Full virtue names, NEVER truncated)
+      const grid = document.getElementById('glance-virtues-grid');
+      grid.innerHTML = ['order', 'wealth', 'freedom', 'justice'].map(vId => {
+        const v = VIRTUES[vId];
+        const count = state.articles[vId];
+        const reached = count >= threshold;
+        const pct = Math.min(100, (count / threshold) * 100);
+        return `
+          <div class="rounded-xl p-2 sm:p-2.5 compact-pad border flex flex-col justify-between gap-1" style="background-color: ${reached ? v.bgTint : '#14171D'}; border-color: ${reached ? v.borderTint : 'rgba(255,255,255,0.08)'};">
+            <div class="flex items-center justify-between gap-1">
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="glance-virtue-icon w-5 h-5 sm:w-6 sm:h-6 rounded-md flex items-center justify-center text-white shrink-0" style="background-color: ${v.color};">${v.svg}</span>
+                <span class="glance-virtue-name font-bold text-xs sm:text-sm text-civic-text whitespace-nowrap">${v.name}</span>
+              </div>
+              <span class="font-black text-sm sm:text-lg tabular-nums leading-none shrink-0" style="color: ${reached ? '#FDE68A' : v.textLight};">
+                ${count}<span class="text-[10px] sm:text-xs font-semibold text-civic-muted">/${threshold}</span>
+              </span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-civic-bg overflow-hidden">
+              <div class="h-full rounded-full transition-all" style="width: ${pct}%; background-color: ${v.color};"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Preview of currently face-up Edicts (from prevRoundLaw + current threshold tier)
+      const wjMax = Math.max(state.articles.wealth, state.articles.justice);
+      const ofMax = Math.max(state.articles.order, state.articles.freedom);
+      const leftVirtue = state.prevRoundLaw.wj;
+      const rightVirtue = state.prevRoundLaw.of;
+      const leftTier = wjMax >= threshold ? 'greater' : 'lesser';
+      const rightTier = ofMax >= threshold ? 'greater' : 'lesser';
+
+      const previewEl = document.getElementById('glance-edicts-preview');
+      previewEl.innerHTML = [
+        { slot: '1. Left', vId: leftVirtue, tier: leftTier },
+        { slot: '2. Right', vId: rightVirtue, tier: rightTier }
+      ].map(item => {
+        const v = VIRTUES[item.vId];
+        const e = EDICTS[item.vId][item.tier];
+        return `
+          <div class="rounded-lg p-2 border" style="background-color: ${v.bgTint}; border-color: ${v.borderTint};">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider opacity-85" style="color: ${v.textLight};">${item.slot}</span>
+              <span class="text-[9px] font-extrabold uppercase px-1.5 py-0.2 rounded ${item.tier === 'greater' ? 'bg-civic-brass text-civic-bg' : 'bg-black/40 text-civic-text'}">${item.tier}</span>
+            </div>
+            <div class="font-display font-bold text-xs sm:text-sm text-civic-text truncate mt-0.5">${e.name}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* ===========================================================
+       8. PHASE II: COUNCIL PHASE
+    ============================================================ */
+    function toggleCouncilStep(idx) {
+      const wasDone = state.councilChecklist[idx];
+      if (!wasDone) {
+        for (let i = 0; i <= idx; i++) state.councilChecklist[i] = true;
+      } else {
+        for (let i = idx; i < state.councilChecklist.length; i++) state.councilChecklist[i] = false;
+      }
+      saveState();
+      renderCouncilPhase();
+    }
+
+    function resetCouncilChecklist() {
+      state.councilChecklist = [false, false, false, false, false];
+      saveState();
+      renderCouncilPhase();
+    }
+
+    function renderCouncilPhase() {
+      const activeIdx = state.councilChecklist.findIndex(d => !d);
+      const bidsUnlocked = state.councilChecklist[0] === true;
+
+      const banner = document.getElementById('council-comms-banner');
+      const iconBox = document.getElementById('council-comms-icon');
+      const title = document.getElementById('council-comms-title');
+      const desc = document.getElementById('council-comms-desc');
+
+      if (!bidsUnlocked) {
+        banner.className = 'flex-1 rounded-2xl border-2 p-4 sm:p-6 compact-pad flex flex-col items-center justify-center text-center shadow-2xl transition-all min-h-0 bg-red-950/60 text-red-50 animate-pulse-crimson';
+        iconBox.className = 'w-12 h-12 sm:w-16 sm:h-16 lg:w-20 lg:h-20 rounded-2xl bg-red-500/25 border-2 border-red-400/70 text-red-200 flex items-center justify-center mb-2 sm:mb-3 shrink-0';
+        iconBox.innerHTML = `<svg class="w-7 h-7 sm:w-10 sm:h-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`;
+        title.textContent = 'SILENCE ENFORCED';
+        desc.textContent = 'No talking or signaling until bids are revealed';
+      } else {
+        banner.className = 'flex-1 rounded-2xl border-2 border-emerald-400/80 bg-emerald-950/45 text-emerald-50 p-4 sm:p-6 compact-pad flex flex-col items-center justify-center text-center shadow-2xl transition-all min-h-0';
+        iconBox.className = 'w-12 h-12 sm:w-16 sm:h-16 lg:w-20 lg:h-20 rounded-2xl bg-emerald-500/20 border-2 border-emerald-400/70 text-emerald-300 flex items-center justify-center mb-2 sm:mb-3 shrink-0';
+        iconBox.innerHTML = `<svg class="w-7 h-7 sm:w-10 sm:h-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`;
+        title.textContent = 'BIDS REVEALED';
+        desc.textContent = 'Conversation may resume';
+      }
+
+      const list = document.getElementById('council-steps-list');
+      list.innerHTML = COUNCIL_STEPS.map((step, idx) => {
+        const done = state.councilChecklist[idx];
+        const isActive = idx === activeIdx;
+
+        let cls = 'council-step-card flex-1 w-full text-left rounded-xl px-3.5 py-2 sm:py-2.5 border transition active:scale-[0.99] flex items-center gap-3 min-h-0 ';
+        if (done) {
+          cls += 'bg-emerald-950/25 border-emerald-500/45 text-civic-text/70';
+        } else if (isActive) {
+          cls += 'bg-civic-elevated border-2 border-civic-brass text-civic-text shadow-md';
+        } else {
+          cls += 'bg-civic-bg/60 border-white/10 text-civic-muted hover:border-white/25';
+        }
+
+        const badge = done
+          ? `<div class="council-step-badge w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-emerald-500 text-civic-bg flex items-center justify-center shrink-0"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>`
+          : `<div class="council-step-badge w-7 h-7 sm:w-8 sm:h-8 rounded-full ${isActive ? 'bg-civic-brass text-civic-bg font-black' : 'bg-civic-elevated border border-white/20 text-civic-muted font-bold'} text-xs sm:text-sm flex items-center justify-center shrink-0">${idx + 1}</div>`;
+
+        return `
+          <button type="button" onclick="toggleCouncilStep(${idx})" class="${cls}">
+            ${badge}
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <span class="council-step-title font-extrabold text-sm sm:text-base lg:text-lg leading-tight truncate ${done ? 'line-through decoration-emerald-400/70' : ''}">
+                  ${step.title}
+                </span>
+                ${isActive ? '<span class="text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-civic-brass text-civic-bg shrink-0">Active</span>' : ''}
+              </div>
+              <p class="council-step-desc text-xs sm:text-sm leading-snug mt-0.5 truncate ${isActive ? 'text-civic-text/90' : 'opacity-75'}">
+                ${step.desc}
+              </p>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    /* ===========================================================
+       9. PHASE III: SCOREBOARD & AUTOMATIC EDICT RESOLUTION
+    ============================================================ */
+    function adjustArticle(virtueId, delta) {
+      const cur = state.articles[virtueId];
+      const next = Math.max(0, cur + delta);
+      const diff = next - cur;
+      if (diff === 0) return;
+
+      state.articles[virtueId] = next;
+      state.roundArticlesAdded[virtueId] = (state.roundArticlesAdded[virtueId] || 0) + diff;
+      saveState();
+      renderEdictPhase();
+      renderGlancePanel();
+    }
+
+    function undoRoundArticles() {
+      let changed = false;
+      ['order', 'wealth', 'freedom', 'justice'].forEach(v => {
+        const added = state.roundArticlesAdded[v] || 0;
+        if (added !== 0) {
+          state.articles[v] = Math.max(0, state.articles[v] - added);
+          state.roundArticlesAdded[v] = 0;
+          changed = true;
+        }
+      });
+      if (changed) {
+        state.tieOverrides = { wj: false, of: false };
+        saveState();
+        renderEdictPhase();
+        renderGlancePanel();
+        showToast('Undid articles added this round.');
+      }
+    }
+
+    /**
+     * Live Edict Resolution (Rulebook p. 8):
+     * Uses `prevRoundLaw` (which ONLY locks in when confirming Phase III -> Phase IV),
+     * so adjusting +/- live never double-flips ties!
+     */
+    function computeSlotResolution(slotKey, vA, vB) {
+      const countA = state.articles[vA];
+      const countB = state.articles[vB];
+      const threshold = getGreaterThreshold();
+      const prevSide = state.prevRoundLaw[slotKey];
+
+      let winningVirtue;
+      let isTie = false;
+
+      if (countA > countB) {
+        winningVirtue = vA;
+      } else if (countB > countA) {
+        winningVirtue = vB;
+      } else {
+        isTie = true;
+        // Standard rule: flip to opposite of previous round's active side
+        let flipped = prevSide === vA ? vB : vA;
+        // Apply optional manual tie override if toggled
+        if (state.tieOverrides[slotKey]) {
+          flipped = flipped === vA ? vB : vA;
+        }
+        winningVirtue = flipped;
+      }
+
+      const maxCount = Math.max(countA, countB);
+      const tier = maxCount >= threshold ? 'greater' : 'lesser';
+
+      return { virtue: winningVirtue, tier, isTie };
+    }
+
+    function toggleManualTieFlip(slotKey) {
+      state.tieOverrides[slotKey] = !state.tieOverrides[slotKey];
+      saveState();
+      renderEdictPhase();
+    }
+
+    function confirmEdictsAndEndRound() {
+      const resWJ = computeSlotResolution('wj', 'wealth', 'justice');
+      const resOF = computeSlotResolution('of', 'order', 'freedom');
+
+      // Lock in this round's active Edict sides for NEXT round's tie calculations
+      state.prevRoundLaw = {
+        wj: resWJ.virtue,
+        of: resOF.virtue
+      };
+      state.tieOverrides = { wj: false, of: false };
+
+      saveState();
+      setPhase(4);
+      showToast(`Edicts locked: ${EDICTS[resWJ.virtue][resWJ.tier].name} & ${EDICTS[resOF.virtue][resOF.tier].name}`);
+    }
+
+    function getReachedThresholds() {
+      const threshold = getGreaterThreshold();
+      return ['order', 'wealth', 'freedom', 'justice'].filter(v => state.articles[v] >= threshold);
+    }
+
+    function renderScoreboardVirtueCard(vId) {
+      const v = VIRTUES[vId];
+      const count = state.articles[vId];
+      const threshold = getGreaterThreshold();
+      const reached = count >= threshold;
+      const maxPips = Math.max(5, threshold + 1);
+
+      let pips = '';
+      for (let i = 1; i <= maxPips; i++) {
+        const filled = i <= count;
+        const isThresh = i === threshold;
+        const style = filled
+          ? `background-color: ${v.color}; ${isThresh ? 'box-shadow: 0 0 0 2px #C5A059;' : ''}`
+          : '';
+        pips += `
+          <div class="scoreboard-pip h-4 sm:h-5 flex-1 rounded flex items-center justify-center text-[9px] sm:text-[10px] font-extrabold ${
+            filled
+              ? 'text-white'
+              : (isThresh ? 'bg-civic-bg border border-civic-brass text-civic-brass' : 'bg-civic-bg/80 border border-white/10 text-civic-muted/40')
+          }" style="${style}">
+            ${isThresh ? `${i}★` : i}
+          </div>
+        `;
+      }
+
+      return `
+        <div class="rounded-xl p-2 sm:p-3 compact-pad border flex flex-col justify-between gap-1 min-h-0 transition-all" style="background-color: ${reached ? v.bgTint : '#15181F'}; border-color: ${reached ? v.borderTint : 'rgba(255,255,255,0.1)'};">
+          <!-- Header -->
+          <div class="flex items-center justify-between gap-1 shrink-0">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <div class="glance-virtue-icon w-5 h-5 sm:w-6 sm:h-6 rounded-md flex items-center justify-center text-white shrink-0 shadow" style="background-color: ${v.color};">
+                ${v.svg}
+              </div>
+              <span class="glance-virtue-name font-extrabold text-xs sm:text-sm lg:text-base text-civic-text whitespace-nowrap">${v.name}</span>
+            </div>
+            ${reached
+              ? '<span class="px-1.5 py-0.5 rounded bg-civic-brass text-civic-bg text-[9px] font-black uppercase tracking-wider shrink-0 shadow">★</span>'
+              : ''
+            }
+          </div>
+
+          <!-- Big Stepper Row -->
+          <div class="flex items-center justify-between gap-1.5 shrink-0">
+            <button
+              type="button"
+              onclick="adjustArticle('${vId}', -1)"
+              aria-label="Decrease ${v.name}"
+              class="scoreboard-step-btn w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-civic-elevated border border-white/15 text-civic-text font-black text-lg sm:text-xl flex items-center justify-center hover:border-civic-brass active:scale-90 transition disabled:opacity-30"
+              ${count === 0 ? 'disabled' : ''}
+            >&minus;</button>
+
+            <span class="scoreboard-count font-black text-2xl sm:text-3xl lg:text-4xl tabular-nums text-civic-text leading-none">
+              ${count}
+            </span>
+
+            <button
+              type="button"
+              onclick="adjustArticle('${vId}', 1)"
+              aria-label="Increase ${v.name}"
+              class="scoreboard-step-btn w-9 h-9 sm:w-10 sm:h-10 rounded-lg font-black text-lg sm:text-xl text-white flex items-center justify-center shadow active:scale-90 transition"
+              style="background-color: ${v.color};"
+            >+</button>
+          </div>
+
+          <!-- Visual Track Pips -->
+          <div class="flex items-center gap-1 shrink-0">
+            ${pips}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderActiveEdictCard(slotKey, slotTitle, matchupLabel, res) {
+      const v = VIRTUES[res.virtue];
+      const data = EDICTS[res.virtue][res.tier];
+      const isGreater = res.tier === 'greater';
+
+      return `
+        <div class="rounded-2xl bg-civic-card border-2 overflow-hidden flex flex-col h-full min-h-0 shadow-xl" style="border-color: ${v.borderTint};">
+          <!-- Colored Virtue Header -->
+          <div class="px-2.5 sm:px-3.5 py-1.5 sm:py-2.5 compact-pad flex items-center justify-between gap-2 shrink-0" style="background-color: ${v.bgTint}; border-bottom: 1px solid ${v.borderTint};">
+            <div class="min-w-0">
+              <div class="text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider opacity-90 whitespace-nowrap" style="color: ${v.textLight};">
+                ${slotTitle} · ${matchupLabel}
+              </div>
+              <h3 class="edict-title-text font-display font-extrabold text-sm sm:text-lg lg:text-xl text-civic-text leading-tight mt-0.5 whitespace-nowrap">
+                ${data.name}
+              </h3>
+            </div>
+            <div class="w-7 h-7 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center text-white shrink-0 shadow" style="background-color: ${v.color};">
+              ${v.svg}
+            </div>
+          </div>
+
+          <!-- Compact Single-Row Tier, Tie & Flip Bar -->
+          <div class="px-2.5 sm:px-3.5 py-1.5 border-b border-white/5 flex items-center justify-between gap-1 shrink-0">
+            <div class="flex items-center gap-1 min-w-0">
+              ${isGreater
+                ? '<span class="px-1.5 py-0.5 rounded text-[9px] sm:text-[10px] font-black uppercase tracking-wider bg-civic-brass text-civic-bg whitespace-nowrap">GREATER</span>'
+                : '<span class="px-1.5 py-0.5 rounded text-[9px] sm:text-[10px] font-bold uppercase tracking-wider bg-civic-elevated text-civic-text border border-white/15 whitespace-nowrap">LESSER</span>'
+              }
+              ${res.isTie
+                ? '<span class="px-1.5 py-0.5 rounded text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-400/60 whitespace-nowrap">TIE-FLIP</span>'
+                : ''
+              }
+            </div>
+            ${res.isTie
+              ? `<button type="button" onclick="toggleManualTieFlip('${slotKey}')" class="text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded bg-civic-elevated border border-white/15 text-civic-muted hover:text-civic-text active:scale-95 transition whitespace-nowrap shrink-0">Flip</button>`
+              : ''
+            }
+          </div>
+
+          <!-- Verbatim Rule Text (Always starts at top, scrolls cleanly if needed) -->
+          <div class="edict-text-body p-2.5 sm:p-3.5 flex-1 min-h-0 overflow-y-auto flex items-start text-xs sm:text-sm lg:text-base text-civic-text/95 leading-relaxed font-medium">
+            <p class="m-0">${data.text}</p>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderEdictPhase() {
+      const threshold = getGreaterThreshold();
+      const crossed = getReachedThresholds().length;
+      const councils = state.settings.councils;
+
+      const tBadge = document.getElementById('edict-thresholds-badge');
+      tBadge.textContent = `${crossed}/2 Thresholds · ${threshold}★`;
+      tBadge.className = crossed >= 2
+        ? 'px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-extrabold border bg-civic-brass text-civic-bg border-amber-200 whitespace-nowrap shrink-0'
+        : 'px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-extrabold border bg-civic-elevated text-civic-text border-civic-brass/40 whitespace-nowrap shrink-0';
+
+      // Render 2x2 Virtue Scoreboard
+      document.getElementById('scoreboard-2x2-grid').innerHTML =
+        ['order', 'wealth', 'freedom', 'justice'].map(vId => renderScoreboardVirtueCard(vId)).join('');
+
+      // Round added counter & Undo
+      const addedSum = Object.values(state.roundArticlesAdded).reduce((a, b) => a + b, 0);
+      const deltaLbl = document.getElementById('edict-round-delta-label');
+      deltaLbl.textContent = `Added this round: ${addedSum} / ${councils}`;
+      deltaLbl.className = addedSum === councils
+        ? 'font-bold text-emerald-400 whitespace-nowrap'
+        : (addedSum > councils ? 'font-bold text-amber-300 whitespace-nowrap' : 'font-semibold text-civic-muted whitespace-nowrap');
+      document.getElementById('btn-undo-round-articles').disabled = Object.values(state.roundArticlesAdded).every(v => v === 0);
+
+      // Previous Round Law hint
+      document.getElementById('edict-prev-law-hint').textContent =
+        `Prev: ${VIRTUES[state.prevRoundLaw.wj].name} · ${VIRTUES[state.prevRoundLaw.of].name}`;
+
+      // Live Computed Active Edicts
+      const resWJ = computeSlotResolution('wj', 'wealth', 'justice');
+      const resOF = computeSlotResolution('of', 'order', 'freedom');
+
+      document.getElementById('edict-slot-wj').innerHTML =
+        renderActiveEdictCard('wj', '1. Left', 'Wealth vs Justice', resWJ);
+      document.getElementById('edict-slot-of').innerHTML =
+        renderActiveEdictCard('of', '2. Right', 'Order vs Freedom', resOF);
+    }
+
+    /* ===========================================================
+       10. PHASE IV: END OF ROUND & GAME END CHECK
+    ============================================================ */
+    function getEndRoundSteps() {
+      const moveText = state.settings.councils === 1
+        ? 'The Highest Bidder places their Placard at the bottom of the Council List.'
+        : "The Highest Bidder at each Council moves to the next Council in sequence (placing their Placard at the bottom of that Council List).";
+
+      return [
+        { title: 'Discard Bid Influence', desc: 'Discard all Influence cards that were bid this round.' },
+        { title: 'Move Highest Bidder', desc: moveText },
+        { title: 'Check End of Game', desc: 'If 2 or more Greater Edict Thresholds are marked off on the Scoreboard, the game ends.' }
+      ];
+    }
+
+    function toggleEndRoundStep(idx) {
+      state.endRoundChecklist[idx] = !state.endRoundChecklist[idx];
+      saveState();
+      renderEndRoundPhase();
+    }
+
+    function startNextRound() {
+      state.round += 1;
+      state.activePhase = 1;
+      state.councilChecklist = [false, false, false, false, false];
+      state.roundArticlesAdded = { order: 0, wealth: 0, freedom: 0, justice: 0 };
+      state.tieOverrides = { wj: false, of: false };
+      state.endRoundChecklist = [false, false, false];
+
+      // Reset negotiation timer cleanly
+      stopTimerLoop();
+      stopAlarm();
+      hideAlarmTakeover();
+      state.timer = {
+        remainingSec: state.settings.timerDurationSec,
+        isRunning: false,
+        endTimestamp: null,
+        hasEnded: false,
+        warnedOneMin: state.settings.timerDurationSec <= 60
+      };
+      lastTickedSecond = null;
+
+      saveState();
+      renderAll();
+      showToast(`Round ${state.round} — Negotiation Phase ready!`);
+    }
+
+    function renderEndRoundPhase() {
+      document.getElementById('end-round-badge').textContent = `Round ${state.round}`;
+
+      const steps = getEndRoundSteps();
+      document.getElementById('end-round-steps-list').innerHTML = steps.map((step, idx) => {
+        const done = state.endRoundChecklist[idx];
+        return `
+          <button
+            type="button"
+            onclick="toggleEndRoundStep(${idx})"
+            class="end-step-card flex-1 min-h-0 w-full text-left rounded-xl p-2.5 sm:p-3.5 border transition active:scale-[0.99] flex items-center gap-3 ${
+              done
+                ? 'bg-emerald-950/25 border-emerald-500/50 text-civic-text/70'
+                : 'bg-civic-elevated border-white/15 text-civic-text hover:border-civic-brass/60'
+            }"
+          >
+            <div class="council-step-badge w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center shrink-0 border ${
+              done ? 'bg-emerald-500 border-emerald-500 text-civic-bg' : 'bg-civic-bg border-civic-brass/50 text-civic-brass font-extrabold'
+            }">
+              ${done
+                ? '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>'
+                : idx + 1
+              }
+            </div>
+            <div class="min-w-0">
+              <div class="end-step-title font-extrabold text-sm sm:text-base lg:text-lg leading-tight ${done ? 'line-through decoration-emerald-400/70' : ''}">${step.title}</div>
+              <p class="end-step-desc text-xs sm:text-sm opacity-85 mt-0.5 leading-snug">${step.desc}</p>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      // Game-End Status Card
+      const threshold = getGreaterThreshold();
+      const reached = getReachedThresholds();
+      const crossedCount = reached.length;
+      const isGameOver = crossedCount >= 2;
+
+      const pillsHtml = ['order', 'wealth', 'freedom', 'justice'].map(vId => {
+        const v = VIRTUES[vId];
+        const count = state.articles[vId];
+        const hit = count >= threshold;
+        return `
+          <div class="rounded-xl px-3 py-2 border flex items-center justify-between gap-2" style="background-color: ${hit ? v.bgTint : '#14171D'}; border-color: ${hit ? v.borderTint : 'rgba(255,255,255,0.08)'};">
+            <span class="flex items-center gap-2 font-bold text-xs sm:text-sm text-civic-text">
+              <span class="w-3 h-3 rounded-full shrink-0" style="background-color: ${v.color};"></span>
+              ${v.name}
+            </span>
+            <span class="font-extrabold text-xs sm:text-base tabular-nums ${hit ? 'text-civic-brassLight' : 'text-civic-muted'}">
+              ${count}/${threshold} ${hit ? '★' : ''}
+            </span>
+          </div>
+        `;
+      }).join('');
+
+      const card = document.getElementById('game-end-status-card');
+      if (isGameOver) {
+        card.className = 'tv-col rounded-2xl p-3.5 sm:p-5 compact-pad justify-between gap-2.5 compact-gap shadow-2xl border-2 border-civic-brass bg-gradient-to-b from-civic-brass/25 via-civic-card to-civic-card';
+        card.innerHTML = `
+          <div class="text-center space-y-1 shrink-0">
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-civic-brass text-civic-bg text-[11px] font-black uppercase tracking-wider">
+              ${crossedCount} of 2 Thresholds Crossed
+            </span>
+            <h3 class="font-display font-black text-lg sm:text-2xl lg:text-3xl text-civic-text tracking-wide whitespace-nowrap">
+              GAME OVER — 2+ THRESHOLDS
+            </h3>
+            <p class="text-[11px] sm:text-xs text-civic-text/90">
+              Finish final round wrap-up, then tally Party &amp; Independent scores.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            ${pillsHtml}
+          </div>
+
+          <div class="space-y-1.5 shrink-0">
+            <button
+              type="button"
+              onclick="openAlmanacModal('scoring')"
+              class="w-full min-h-[46px] sm:min-h-[54px] compact-btn rounded-xl bg-civic-brass text-civic-bg font-black text-sm sm:text-base lg:text-lg flex items-center justify-center gap-2 hover:bg-civic-brassLight active:scale-[0.98] transition shadow-xl"
+            >
+              <span>Open End-Game Scorer &rarr;</span>
+            </button>
+            <button
+              type="button"
+              onclick="startNextRound()"
+              class="w-full min-h-[34px] compact-btn rounded-xl bg-civic-elevated border border-white/15 text-civic-muted hover:text-civic-text font-bold text-xs active:scale-[0.98] transition"
+            >
+              Continue Anyway &rarr; Round ${state.round + 1}
+            </button>
+          </div>
+        `;
+      } else {
+        card.className = 'tv-col rounded-2xl p-3.5 sm:p-5 compact-pad justify-between gap-2.5 compact-gap shadow-xl bg-civic-card brass-border';
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2 shrink-0">
+            <h3 class="font-display font-extrabold text-base sm:text-2xl lg:text-3xl text-civic-text whitespace-nowrap">
+              GAME CONTINUES
+            </h3>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-extrabold bg-civic-elevated text-civic-text border border-civic-brass/40 whitespace-nowrap shrink-0">
+              ${crossedCount} of 2 Required
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            ${pillsHtml}
+          </div>
+
+          <button
+            type="button"
+            onclick="startNextRound()"
+            class="w-full min-h-[46px] sm:min-h-[56px] compact-btn rounded-xl bg-civic-brass text-civic-bg font-black text-sm sm:text-base lg:text-lg flex items-center justify-center gap-2 hover:bg-civic-brassLight active:scale-[0.98] transition shadow-xl shrink-0"
+          >
+            <span>Start Round ${state.round + 1} (Negotiation) &rarr;</span>
+          </button>
+        `;
+      }
+    }
+
+    /* ===========================================================
+       11. SETTINGS MODAL
+    ============================================================ */
+    function openSettingsModal(isInitial = false) {
+      const modal = document.getElementById('modal-settings');
+      modalDraft = {
+        councils: state.settings.councils,
+        alarmStyle: state.settings.alarmStyle || 'klaxon_bell',
+        masterVolume: state.settings.masterVolume
+      };
+
+      const mins = Math.floor(state.settings.timerDurationSec / 60);
+      const secs = state.settings.timerDurationSec % 60;
+      document.getElementById('input-custom-min').value = mins;
+      document.getElementById('input-custom-sec').value = secs;
+      document.getElementById('slider-master-volume').value = Math.round(modalDraft.masterVolume * 100);
+      document.getElementById('volume-pct-label').textContent = `${Math.round(modalDraft.masterVolume * 100)}%`;
+      document.getElementById('toggle-sound-onemin').checked = state.settings.soundOneMin;
+      document.getElementById('toggle-sound-tensec').checked = state.settings.soundTenSec;
+      document.getElementById('toggle-wakelock-setting').checked = Boolean(wakeLockSentinel || wakeLockDesired);
+
+      document.getElementById('council-timer-suggestion').classList.add('hidden');
+      showResetConfirmation(false);
+
+      document.getElementById('settings-modal-kicker').textContent = isInitial ? 'Welcome to Coalition' : 'Republic Configuration';
+      document.getElementById('settings-modal-title').textContent = isInitial ? 'New Game Setup' : 'Game Settings';
+      document.getElementById('btn-save-settings').textContent = isInitial ? 'Begin Round 1' : 'Save Settings';
+      document.getElementById('btn-close-settings').classList.toggle('hidden', isInitial);
+      document.getElementById('settings-reset-section').classList.toggle('hidden', isInitial);
+
+      renderSettingsSelections();
+      renderPwaIconPreview();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSettingsModal() {
+      if (alarmRunner.isTest) stopAlarm();
+      const modal = document.getElementById('modal-settings');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function selectCouncilOption(n) {
+      modalDraft.councils = n;
+      renderSettingsSelections();
+
+      // Auto-suggest 3:00 for 1 Council or 5:00 for 2+ Councils
+      const curMin = parseInt(document.getElementById('input-custom-min').value, 10) || 0;
+      const curSec = parseInt(document.getElementById('input-custom-sec').value, 10) || 0;
+      const curTotal = curMin * 60 + curSec;
+      const target = n === 1 ? 180 : 300;
+      const box = document.getElementById('council-timer-suggestion');
+      const txt = document.getElementById('council-timer-suggestion-text');
+
+      if (curTotal !== target) {
+        suggestedDurationSec = target;
+        txt.textContent = n === 1
+          ? 'Rulebook tip: 1-Council games play briskly — switch Negotiation timer to 3:00?'
+          : `Standard ${n}-Council games recommend a 5:00 Negotiation timer — apply 5:00?`;
+        box.classList.remove('hidden');
+      } else {
+        box.classList.add('hidden');
+      }
+    }
+
+    function applySuggestedDuration() {
+      if (!suggestedDurationSec) return;
+      selectModalDurationPreset(suggestedDurationSec);
+      document.getElementById('council-timer-suggestion').classList.add('hidden');
+    }
+
+    function selectModalDurationPreset(sec) {
+      document.getElementById('input-custom-min').value = Math.floor(sec / 60);
+      document.getElementById('input-custom-sec').value = sec % 60;
+      syncDurationHighlight();
+    }
+
+    function syncDurationHighlight() {
+      const m = parseInt(document.getElementById('input-custom-min').value, 10) || 0;
+      const s = parseInt(document.getElementById('input-custom-sec').value, 10) || 0;
+      const total = m * 60 + s;
+      [180, 300, 420, 600].forEach(p => {
+        const el = document.getElementById(`opt-dur-${p}`);
+        el.className = total === p
+          ? 'py-2 rounded-xl border-2 border-civic-brass bg-civic-brass/20 text-civic-brassLight font-extrabold text-sm tabular-nums transition active:scale-95'
+          : 'py-2 rounded-xl border border-white/10 bg-civic-elevated text-civic-muted hover:text-civic-text font-bold text-sm tabular-nums transition active:scale-95';
+      });
+    }
+
+    function selectAlarmStyle(styleId) {
+      modalDraft.alarmStyle = styleId;
+      renderSettingsSelections();
+    }
+
+    function previewVolumeChange(val) {
+      const v = Math.max(0.1, Math.min(1.0, parseInt(val, 10) / 100));
+      modalDraft.masterVolume = v;
+      document.getElementById('volume-pct-label').textContent = `${val}%`;
+      if (alarmRunner.active) syncMasterGain(v);
+    }
+
+    function renderSettingsSelections() {
+      [1, 2, 3, 4].forEach(n => {
+        const el = document.getElementById(`opt-council-${n}`);
+        el.className = modalDraft.councils === n
+          ? 'rounded-xl p-2.5 text-left border-2 border-civic-brass bg-civic-brass/20 text-civic-text transition active:scale-95'
+          : 'rounded-xl p-2.5 text-left border border-white/10 bg-civic-elevated text-civic-muted hover:text-civic-text transition active:scale-95';
+      });
+
+      Object.keys(ALARM_STYLES).forEach(styleId => {
+        const el = document.getElementById(`opt-alarm-${styleId}`);
+        el.className = modalDraft.alarmStyle === styleId
+          ? 'rounded-xl p-3 text-left border-2 border-civic-brass bg-civic-brass/20 text-civic-text transition active:scale-95'
+          : 'rounded-xl p-3 text-left border border-white/10 bg-civic-elevated text-civic-muted hover:text-civic-text transition active:scale-95';
+      });
+
+      syncDurationHighlight();
+    }
+
+    function saveSettingsFromModal() {
+      ensureAudioEngine();
+      if (alarmRunner.isTest) stopAlarm();
+
+      const mins = Math.max(0, Math.min(60, parseInt(document.getElementById('input-custom-min').value, 10) || 0));
+      const secs = Math.max(0, Math.min(59, parseInt(document.getElementById('input-custom-sec').value, 10) || 0));
+      const newDur = Math.max(10, mins * 60 + secs);
+      const durChanged = newDur !== state.settings.timerDurationSec;
+
+      state.settings.councils = modalDraft.councils;
+      state.settings.timerDurationSec = newDur;
+      state.settings.alarmStyle = modalDraft.alarmStyle;
+      state.settings.masterVolume = modalDraft.masterVolume;
+      state.settings.soundOneMin = document.getElementById('toggle-sound-onemin').checked;
+      state.settings.soundTenSec = document.getElementById('toggle-sound-tensec').checked;
+
+      const wantWakeLock = document.getElementById('toggle-wakelock-setting').checked;
+      if (wantWakeLock && !wakeLockSentinel) {
+        requestWakeLock(true);
+      } else if (!wantWakeLock && (wakeLockSentinel || wakeLockDesired)) {
+        releaseWakeLock(true);
+      }
+
+      if (!state.initialized || (durChanged && !state.timer.isRunning)) {
+        state.timer.remainingSec = newDur;
+        state.timer.hasEnded = false;
+        state.timer.warnedOneMin = newDur <= 60;
+      }
+
+      const wasInit = state.initialized;
+      state.initialized = true;
+      syncMasterGain();
+      saveState();
+      closeSettingsModal();
+      renderAll();
+      showToast(wasInit ? 'Settings saved.' : `Session ready — ${state.settings.councils} ${state.settings.councils === 1 ? 'Council' : 'Councils'}`);
+    }
+
+    function showResetConfirmation(show) {
+      document.getElementById('btn-reset-prompt').classList.toggle('hidden', show);
+      document.getElementById('reset-confirm-row').classList.toggle('hidden', !show);
+    }
+
+    function confirmResetEntireGame() {
+      stopTimerLoop();
+      stopAlarm();
+      hideAlarmTakeover();
+      const keep = { ...state.settings };
+      state = createDefaultState(keep);
+      state.initialized = false;
+      saveState();
+      renderAll();
+      openSettingsModal(true);
+      showToast('Entire game reset.');
+    }
+
+    /* ===========================================================
+       12. ALMANAC & END-GAME SCORING CALCULATOR MODAL
+    ============================================================ */
+    function openAlmanacModal(tab = 'scoring') {
+      renderQuickReferenceTab();
+      switchAlmanacTab(tab);
+      const modal = document.getElementById('modal-almanac');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeAlmanacModal() {
+      const modal = document.getElementById('modal-almanac');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function switchAlmanacTab(tab) {
+      const isScoring = tab === 'scoring';
+      const btnScore = document.getElementById('almanac-tab-scoring');
+      const btnRef = document.getElementById('almanac-tab-reference');
+      document.getElementById('almanac-content-scoring').classList.toggle('hidden', !isScoring);
+      document.getElementById('almanac-content-reference').classList.toggle('hidden', isScoring);
+
+      if (isScoring) {
+        btnScore.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-civic-brass text-civic-bg shadow transition';
+        btnRef.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-civic-muted hover:text-civic-text transition';
+        renderScoringCalculator();
+      } else {
+        btnRef.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-civic-brass text-civic-bg shadow transition';
+        btnScore.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-civic-muted hover:text-civic-text transition';
+      }
+    }
+
+    function renderQuickReferenceTab() {
+      document.getElementById('ref-parties-list').innerHTML = PARTIES.map(p => {
+        const v1 = VIRTUES[p.virtues[0]];
+        const v2 = VIRTUES[p.virtues[1]];
+        return `
+          <div class="rounded-xl bg-civic-elevated border border-white/10 p-3 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-display font-bold text-base text-civic-text">${p.name}</span>
+              <div class="flex items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded text-[11px] font-bold text-white" style="background-color: ${v1.color};">${v1.name}</span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-bold text-white" style="background-color: ${v2.color};">${v2.name}</span>
+              </div>
+            </div>
+            <p class="text-xs text-civic-text/85 leading-snug">
+              <strong class="text-civic-brass">Bonus Objective:</strong> ${p.bonusText}
+            </p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function computePartyScores() {
+      return PARTIES.map(p => {
+        const c1 = state.articles[p.virtues[0]];
+        const c2 = state.articles[p.virtues[1]];
+        const articlePts = (c1 + c2) * 10;
+        const sc = state.scoring[p.id];
+        const sigilPts = (sc.sigils || 0) * 5;
+        const influencePts = Math.floor((sc.influence || 0) / 2);
+        const bonusPts = sc.bonus || 0;
+        return {
+          ...p,
+          c1,
+          c2,
+          articlePts,
+          sigilPts,
+          influencePts,
+          bonusPts,
+          total: articlePts + sigilPts + influencePts + bonusPts
+        };
+      });
+    }
+
+    function updatePartyScoreInput(partyId, field, rawVal) {
+      state.scoring[partyId][field] = Math.max(0, parseInt(rawVal, 10) || 0);
+      saveState();
+      updateScoringTotalsOnly();
+    }
+
+    function stepPartyScore(partyId, field, delta) {
+      const next = Math.max(0, (state.scoring[partyId][field] || 0) + delta);
+      state.scoring[partyId][field] = next;
+      saveState();
+      const inp = document.getElementById(`score-inp-${partyId}-${field}`);
+      if (inp) inp.value = next;
+      updateScoringTotalsOnly();
+    }
+
+    function resetScoringInputs() {
+      PARTIES.forEach(p => {
+        state.scoring[p.id] = { sigils: 0, influence: 0, bonus: 0 };
+      });
+      saveState();
+      renderScoringCalculator();
+      showToast('Scoring inputs cleared.');
+    }
+
+    function renderScoringCalculator() {
+      const results = computePartyScores();
+      document.getElementById('scoring-parties-grid').innerHTML = results.map(r => {
+        const v1 = VIRTUES[r.virtues[0]];
+        const v2 = VIRTUES[r.virtues[1]];
+        const sc = state.scoring[r.id];
+        return `
+          <div id="score-card-${r.id}" class="rounded-2xl bg-civic-elevated border border-white/10 p-3.5 space-y-3 transition-all">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2">
+                  <h4 class="font-display font-bold text-lg text-civic-text">${r.name}</h4>
+                  <span id="score-win-tag-${r.id}" class="hidden px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-civic-brass text-civic-bg">Winner</span>
+                </div>
+                <div class="text-xs text-civic-muted mt-0.5">
+                  <span style="color: ${v1.textLight};">${v1.name} (${r.c1})</span> +
+                  <span style="color: ${v2.textLight};">${v2.name} (${r.c2})</span>
+                  = <strong class="text-civic-text">${r.articlePts} pts</strong>
+                </div>
+              </div>
+              <div class="text-right">
+                <div id="score-total-${r.id}" class="text-3xl font-black tabular-nums text-civic-brass leading-none">${r.total}</div>
+                <div class="text-[10px] uppercase tracking-wider text-civic-muted font-bold mt-0.5">Points</div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div class="rounded-xl bg-civic-bg/80 p-2 border border-white/5 text-center">
+                <div class="text-[10px] font-bold uppercase text-civic-muted">Other Sigils</div>
+                <div id="score-sub-sigils-${r.id}" class="text-[10px] text-civic-brass font-bold mb-1">&times;5 = ${r.sigilPts}</div>
+                <div class="flex items-center justify-between gap-1">
+                  <button type="button" onclick="stepPartyScore('${r.id}','sigils',-1)" class="w-7 h-8 rounded bg-civic-elevated font-bold active:scale-90">&minus;</button>
+                  <input id="score-inp-${r.id}-sigils" type="number" min="0" value="${sc.sigils}" oninput="updatePartyScoreInput('${r.id}','sigils',this.value)" class="w-10 h-8 bg-transparent text-center font-bold text-sm tabular-nums text-civic-text focus:outline-none" />
+                  <button type="button" onclick="stepPartyScore('${r.id}','sigils',1)" class="w-7 h-8 rounded bg-civic-elevated font-bold active:scale-90">+</button>
+                </div>
+              </div>
+
+              <div class="rounded-xl bg-civic-bg/80 p-2 border border-white/5 text-center">
+                <div class="text-[10px] font-bold uppercase text-civic-muted">Influence</div>
+                <div id="score-sub-influence-${r.id}" class="text-[10px] text-civic-brass font-bold mb-1">&divide;2 = ${r.influencePts}</div>
+                <div class="flex items-center justify-between gap-1">
+                  <button type="button" onclick="stepPartyScore('${r.id}','influence',-1)" class="w-7 h-8 rounded bg-civic-elevated font-bold active:scale-90">&minus;</button>
+                  <input id="score-inp-${r.id}-influence" type="number" min="0" value="${sc.influence}" oninput="updatePartyScoreInput('${r.id}','influence',this.value)" class="w-10 h-8 bg-transparent text-center font-bold text-sm tabular-nums text-civic-text focus:outline-none" />
+                  <button type="button" onclick="stepPartyScore('${r.id}','influence',1)" class="w-7 h-8 rounded bg-civic-elevated font-bold active:scale-90">+</button>
+                </div>
+              </div>
+
+              <div class="rounded-xl bg-civic-bg/80 p-2 border border-white/5 text-center">
+                <div class="text-[10px] font-bold uppercase text-civic-muted">Bonus Pts</div>
+                <div id="score-sub-bonus-${r.id}" class="text-[10px] text-civic-brass font-bold mb-1">+${r.bonusPts}</div>
+                <div class="flex items-center justify-between gap-1">
+                  <button type="button" onclick="stepPartyScore('${r.id}','bonus',-1)" class="w-7 h-8 rounded bg-civic-elevated font-bold active:scale-90">&minus;</button>
+                  <input id="score-inp-${r.id}-bonus" type="number" min="0" value="${sc.bonus}" oninput="updatePartyScoreInput('${r.id}','bonus',this.value)" class="w-10 h-8 bg-transparent text-center font-bold text-sm tabular-nums text-civic-text focus:outline-none" />
+                  <button type="button" onclick="stepPartyScore('${r.id}','bonus',1)" class="w-7 h-8 rounded bg-civic-elevated font-bold active:scale-90">+</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      updateScoringTotalsOnly();
+    }
+
+    function updateScoringTotalsOnly() {
+      const results = computePartyScores();
+      const scores = results.map(r => r.total);
+      const maxScore = Math.max(...scores);
+      const minScore = Math.min(...scores);
+      const spread = maxScore - minScore;
+      const winners = results.filter(r => r.total === maxScore);
+
+      results.forEach(r => {
+        const isWin = r.total === maxScore && maxScore > 0;
+        const card = document.getElementById(`score-card-${r.id}`);
+        const tag = document.getElementById(`score-win-tag-${r.id}`);
+        const totalEl = document.getElementById(`score-total-${r.id}`);
+        if (totalEl) totalEl.textContent = r.total;
+        const subS = document.getElementById(`score-sub-sigils-${r.id}`);
+        const subI = document.getElementById(`score-sub-influence-${r.id}`);
+        const subB = document.getElementById(`score-sub-bonus-${r.id}`);
+        if (subS) subS.innerHTML = `&times;5 = ${r.sigilPts}`;
+        if (subI) subI.innerHTML = `&divide;2 = ${r.influencePts}`;
+        if (subB) subB.textContent = `+${r.bonusPts}`;
+
+        if (card && tag) {
+          if (isWin) {
+            card.className = 'rounded-2xl bg-civic-brass/15 border-2 border-civic-brass p-3.5 space-y-3 shadow-lg transition-all';
+            tag.classList.remove('hidden');
+            tag.textContent = winners.length > 1 ? 'Shared Victory' : 'Winner';
+          } else {
+            card.className = 'rounded-2xl bg-civic-elevated border border-white/10 p-3.5 space-y-3 transition-all';
+            tag.classList.add('hidden');
+          }
+        }
+      });
+
+      const banner = document.getElementById('scoring-winner-banner');
+      if (maxScore === 0) {
+        banner.innerHTML = `
+          <div class="text-xs font-extrabold uppercase tracking-widest text-civic-brass">Live Party Tally</div>
+          <div class="font-display font-bold text-xl text-civic-text">Enter Party Scores Below</div>
+        `;
+      } else {
+        banner.innerHTML = `
+          <div class="text-xs font-extrabold uppercase tracking-widest text-civic-brass">${winners.length > 1 ? 'Shared Victory' : 'Victorious Party'}</div>
+          <div class="font-display font-black text-2xl sm:text-3xl text-civic-text">${winners.map(w => w.name).join(' & ')}</div>
+          <div class="text-sm font-extrabold text-civic-brassLight tabular-nums">${maxScore} Points</div>
+        `;
+      }
+
+      const centristBox = document.getElementById('scoring-centrist-box');
+      const centristWins = spread <= 20;
+      if (centristWins) {
+        centristBox.className = 'md:col-span-4 rounded-2xl p-4 border-2 border-emerald-400/70 bg-emerald-950/45 flex flex-col justify-center text-center';
+        centristBox.innerHTML = `
+          <div class="text-xs font-black uppercase tracking-wider text-emerald-300">CENTRIST WINS!</div>
+          <div class="text-sm font-bold text-emerald-100 mt-0.5 tabular-nums">High (${maxScore}) &minus; Low (${minScore}) = ${spread} pts</div>
+          <div class="text-[11px] text-emerald-200/80">Spread &le; 20 pts</div>
+        `;
+      } else {
+        centristBox.className = 'md:col-span-4 rounded-2xl p-4 border border-white/15 bg-civic-elevated flex flex-col justify-center text-center';
+        centristBox.innerHTML = `
+          <div class="text-xs font-extrabold uppercase tracking-wider text-civic-muted">Centrist Status</div>
+          <div class="text-sm font-bold text-civic-text mt-0.5 tabular-nums">High (${maxScore}) &minus; Low (${minScore}) = ${spread} pts</div>
+          <div class="text-[11px] text-civic-muted">Needs &le; 20 pts to win</div>
+        `;
+      }
+    }
+
+    /* ===========================================================
+       13. MASTER RENDER & BOOTSTRAP
+    ============================================================ */
+    function renderHeaderAndPhases() {
+      const c = state.settings.councils;
+      const t = getGreaterThreshold();
+      document.getElementById('header-round-badge').textContent = `Round ${state.round}`;
+      document.getElementById('header-council-pill').textContent = `${c} ${c === 1 ? 'Council' : 'Councils'} · Threshold: ${t}`;
+      document.getElementById('header-combined-pill').textContent = `R${state.round} · ${c}C (T${t})`;
+
+      for (let i = 1; i <= 4; i++) {
+        const tab = document.getElementById(`phase-tab-${i}`);
+        const view = document.getElementById(`phase-view-${i}`);
+        if (i === state.activePhase) {
+          tab.className = 'phase-tab py-1 px-2 sm:px-2.5 rounded-lg text-center transition active:scale-95 border-2 border-civic-brass bg-civic-brass/25 text-civic-text text-xs font-extrabold shadow';
+          view.classList.add('active');
+        } else if (i < state.activePhase) {
+          tab.className = 'phase-tab py-1 px-2 sm:px-2.5 rounded-lg text-center transition active:scale-95 border border-civic-brass/35 bg-civic-card text-civic-brass hover:text-civic-text text-xs font-bold';
+          view.classList.remove('active');
+        } else {
+          tab.className = 'phase-tab py-1 px-2 sm:px-2.5 rounded-lg text-center transition active:scale-95 border border-white/10 bg-civic-card/60 text-civic-muted hover:text-civic-text text-xs font-bold';
+          view.classList.remove('active');
+        }
+      }
+    }
+
+    function renderAll() {
+      renderHeaderAndPhases();
+      renderSoundButtonUI();
+      renderTimerUI();
+      renderGlancePanel();
+      renderCouncilPhase();
+      renderEdictPhase();
+      renderEndRoundPhase();
+      updateWakeLockUI();
+      updateFullscreenUI();
+      updateTestAlarmButtonsUI();
+    }
+
+    function restoreTimerOnBoot() {
+      if (state.timer.isRunning && state.timer.endTimestamp) {
+        const rem = (state.timer.endTimestamp - Date.now()) / 1000;
+        if (rem > 0) {
+          state.timer.remainingSec = rem;
+          lastTickedSecond = Math.ceil(rem);
+          startTimerLoop();
+        } else {
+          state.timer.remainingSec = 0;
+          state.timer.isRunning = false;
+          state.timer.endTimestamp = null;
+          state.timer.hasEnded = true;
+          saveState();
+        }
+      }
+    }
+
+    // Backdrop click dismissal for modals
+    document.getElementById('modal-settings').addEventListener('click', (e) => {
+      if (e.target.id === 'modal-settings' && state.initialized) closeSettingsModal();
+    });
+    document.getElementById('modal-almanac').addEventListener('click', (e) => {
+      if (e.target.id === 'modal-almanac') closeAlmanacModal();
+    });
+
+    // Keyboard shortcut: Spacebar to start/pause timer on Phase I, Escape to silence alarm
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (alarmRunner.active) dismissAlarmOnly();
+      }
+    });
+
+    /* ===========================================================
+       14. PWA KIT GENERATOR (ICONS, MANIFEST, SW, ZIP) & REGISTRATION
+    ============================================================ */
+
+    /**
+     * Draws the maskable Coalition app icon onto any canvas of size x size.
+     * Keeps the brass shield emblem inside Android's adaptive icon safe zone.
+     */
+    function drawCoalitionIcon(canvas) {
+      const size = canvas.width;
+      const ctx = canvas.getContext('2d');
+      const cx = size / 2;
+      const cy = size / 2;
+
+      // Full-bleed civic dark background with subtle radial depth
+      const bgGrad = ctx.createRadialGradient(cx, cy * 0.9, size * 0.08, cx, cy, size * 0.72);
+      bgGrad.addColorStop(0, '#232936');
+      bgGrad.addColorStop(1, '#121418');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, size, size);
+
+      // Subtle brass outer ring inside maskable safe zone (radius = 37% of size)
+      const ringR = size * 0.37;
+      ctx.lineWidth = Math.max(2, size * 0.032);
+
+      // Four Virtue colored quadrant arcs around the civic seal
+      const arcs = [
+        { start: -Math.PI * 0.96, end: -Math.PI * 0.54, color: '#DC4C4C' }, // Freedom (top-left)
+        { start: -Math.PI * 0.46, end: -Math.PI * 0.04, color: '#3CA368' }, // Justice (top-right)
+        { start: Math.PI * 0.04, end: Math.PI * 0.46, color: '#4A89DC' },   // Order (bottom-right)
+        { start: Math.PI * 0.54, end: Math.PI * 0.96, color: '#E5A93B' }    // Wealth (bottom-left)
+      ];
+      arcs.forEach(a => {
+        ctx.beginPath();
+        ctx.arc(cx, cy, ringR, a.start, a.end);
+        ctx.strokeStyle = a.color;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+      });
+
+      // Shield silhouette in the center
+      ctx.save();
+      ctx.translate(cx, cy);
+      const s = size * 0.025; // Scale unit based on a 24x24 emblem
+      ctx.beginPath();
+      ctx.moveTo(0, -10 * s);
+      ctx.lineTo(8.2 * s, -6.8 * s);
+      ctx.lineTo(8.2 * s, -0.7 * s);
+      ctx.bezierCurveTo(8.2 * s, 4.6 * s, 4.6 * s, 9.2 * s, 0, 10.6 * s);
+      ctx.bezierCurveTo(-4.6 * s, 9.2 * s, -8.2 * s, 4.6 * s, -8.2 * s, -0.7 * s);
+      ctx.lineTo(-8.2 * s, -6.8 * s);
+      ctx.closePath();
+
+      const shieldFill = ctx.createLinearGradient(0, -10 * s, 0, 10.6 * s);
+      shieldFill.addColorStop(0, '#2B313E');
+      shieldFill.addColorStop(1, '#14171E');
+      ctx.fillStyle = shieldFill;
+      ctx.fill();
+
+      const brassGrad = ctx.createLinearGradient(-8 * s, -10 * s, 8 * s, 10 * s);
+      brassGrad.addColorStop(0, '#F0D392');
+      brassGrad.addColorStop(0.5, '#C5A059');
+      brassGrad.addColorStop(1, '#9E7B38');
+      ctx.lineWidth = Math.max(1.5, size * 0.028);
+      ctx.strokeStyle = brassGrad;
+      ctx.stroke();
+
+      // 5-Point Republic Star inside shield
+      ctx.beginPath();
+      const outerR = 4.6 * s;
+      const innerR = 2.0 * s;
+      const starY = -0.3 * s;
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 === 0 ? outerR : innerR;
+        const angle = (Math.PI / 5) * i - Math.PI / 2;
+        const x = Math.cos(angle) * r;
+        const y = starY + Math.sin(angle) * r;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fillStyle = brassGrad;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function renderPwaIconPreview() {
+      const preview = document.getElementById('pwa-icon-preview');
+      if (preview) drawCoalitionIcon(preview);
+    }
+
+    function generateIconPngBytes(size) {
+      return new Promise((resolve, reject) => {
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        drawCoalitionIcon(canvas);
+        canvas.toBlob(blob => {
+          if (!blob) {
+            reject(new Error('Could not generate PNG icon.'));
+            return;
+          }
+          blob.arrayBuffer().then(buf => resolve(new Uint8Array(buf))).catch(reject);
+        }, 'image/png');
+      });
+    }
+
+    function buildManifestJson() {
+      return JSON.stringify({
+        name: 'Coalition: Councils of the Republic',
+        short_name: 'Coalition',
+        description: 'Negotiation timer, phase tracker, Constitution scoreboard, and automatic Edict resolver for Coalition: Councils of the Republic.',
+        start_url: './index.html',
+        scope: './',
+        display: 'standalone',
+        orientation: 'any',
+        background_color: '#121418',
+        theme_color: '#121418',
+        icons: [
+          {
+            src: './icon-192.png',
+            sizes: '192x192',
+            type: 'image/png',
+            purpose: 'any maskable'
+          },
+          {
+            src: './icon-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'any maskable'
+          }
+        ]
+      }, null, 2) + '\n';
+    }
+
+    function buildServiceWorkerJs() {
+      return `/* Coalition Companion — Offline-Capable Service Worker */
+const CACHE_NAME = 'coalition-pwa-v1';
+const CORE_ASSETS = [
+  './',
+  './index.html',
+  './manifest.json',
+  './icon-192.png',
+  './icon-512.png'
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS))
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    )
+  );
+  self.clients.claim();
+});
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  if (!req.url.startsWith('http://') && !req.url.startsWith('https://')) return;
+
+  // Network-first for HTML navigation so GitHub Pages updates appear immediately when online
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
+          return res;
+        })
+        .catch(() => caches.match('./index.html'))
+    );
+    return;
+  }
+
+  // Stale-while-revalidate for icons, manifest, Tailwind CDN, and Google Fonts
+  event.respondWith(
+    caches.match(req).then((cached) => {
+      const networkFetch = fetch(req)
+        .then((res) => {
+          if (res && (res.ok || res.type === 'opaque')) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() => cached);
+      return cached || networkFetch;
+    })
+  );
+});
+`;
+    }
+
+    /**
+     * Serializes a clean, standalone copy of this HTML app with runtime-injected
+     * styles, preview host scripts, and live modal states stripped out.
+     */
+    function buildCleanIndexHtml() {
+      const clone = document.documentElement.cloneNode(true);
+      clone.className = 'dark';
+      clone.removeAttribute('style');
+
+      const body = clone.querySelector('body');
+      if (body) {
+        body.className = 'bg-civic-bg text-civic-text antialiased selection:bg-civic-brass/30';
+        body.removeAttribute('style');
+      }
+
+      // Remove runtime-generated Tailwind <style> tags (keep our base stylesheet)
+      clone.querySelectorAll('style').forEach(el => {
+        if (el.id !== 'app-base-styles') el.remove();
+      });
+
+      // Remove any injected preview host scripts (keep only our app scripts)
+      clone.querySelectorAll('script').forEach(el => {
+        if (el.getAttribute('data-app-script') !== 'true') el.remove();
+      });
+
+      // Reset modals & overlays to closed state
+      ['modal-settings', 'modal-almanac', 'alarm-takeover-overlay'].forEach(id => {
+        const el = clone.querySelector(`#${id}`);
+        if (el) {
+          el.classList.add('hidden');
+          el.classList.remove('flex');
+        }
+      });
+
+      const oneMin = clone.querySelector('#one-min-flash');
+      if (oneMin) {
+        oneMin.classList.add('hidden');
+        oneMin.classList.remove('animate-one-min-flash');
+      }
+
+      const toast = clone.querySelector('#toast-container');
+      if (toast) {
+        toast.classList.add('opacity-0', 'translate-y-4');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }
+
+      // Reset phase visibility & clear runtime-rendered containers
+      for (let i = 1; i <= 4; i++) {
+        const pv = clone.querySelector(`#phase-view-${i}`);
+        if (pv) pv.classList.toggle('active', i === 1);
+      }
+
+      [
+        'glance-virtues-grid', 'glance-edicts-preview', 'council-steps-list',
+        'scoreboard-2x2-grid', 'edict-slot-wj', 'edict-slot-of',
+        'end-round-steps-list', 'game-end-status-card', 'scoring-parties-grid',
+        'ref-parties-list'
+      ].forEach(id => {
+        const el = clone.querySelector(`#${id}`);
+        if (el) el.innerHTML = '';
+      });
+
+      const td = clone.querySelector('#timer-display');
+      if (td) td.textContent = '05:00';
+      const fill = clone.querySelector('#timer-linear-fill');
+      if (fill) fill.style.width = '100%';
+
+      return '<!DOCTYPE html>\n' + clone.outerHTML;
+    }
+
+    // Standard IEEE 802.3 CRC-32 for uncompressed (STORE) ZIP archive generation
+    const CRC32_TABLE = (() => {
+      const table = new Uint32Array(256);
+      for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++) {
+          c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        }
+        table[n] = c >>> 0;
+      }
+      return table;
+    })();
+
+    function crc32(bytes) {
+      let c = 0xFFFFFFFF;
+      for (let i = 0; i < bytes.length; i++) {
+        c = CRC32_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+      }
+      return (c ^ 0xFFFFFFFF) >>> 0;
+    }
+
+    /**
+     * Pure-JS uncompressed ZIP (Method 0 / STORE) builder with UTF-8 filenames.
+     * Zero external dependencies so exports work even offline.
+     */
+    function createZipBlob(files) {
+      const enc = new TextEncoder();
+      const localParts = [];
+      const centralParts = [];
+      let offset = 0;
+
+      files.forEach(({ name, data }) => {
+        const nameBytes = enc.encode(name);
+        const fileBytes = data instanceof Uint8Array ? data : enc.encode(data);
+        const checksum = crc32(fileBytes);
+        const size = fileBytes.length;
+
+        // Local File Header (30 bytes + filename)
+        const lh = new ArrayBuffer(30 + nameBytes.length);
+        const lv = new DataView(lh);
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint16(6, 0x0800, true); // UTF-8 flag
+        lv.setUint16(8, 0, true);      // STORE (no compression)
+        lv.setUint16(10, 0, true);     // Mod time
+        lv.setUint16(12, 0x5621, true);// Mod date
+        lv.setUint32(14, checksum, true);
+        lv.setUint32(18, size, true);
+        lv.setUint32(22, size, true);
+        lv.setUint16(26, nameBytes.length, true);
+        lv.setUint16(28, 0, true);
+        new Uint8Array(lh, 30).set(nameBytes);
+
+        localParts.push(new Uint8Array(lh), fileBytes);
+
+        // Central Directory File Header (46 bytes + filename)
+        const ch = new ArrayBuffer(46 + nameBytes.length);
+        const cv = new DataView(ch);
+        cv.setUint32(0, 0x02014b50, true);
+        cv.setUint16(4, 20, true);
+        cv.setUint16(6, 20, true);
+        cv.setUint16(8, 0x0800, true);
+        cv.setUint16(10, 0, true);
+        cv.setUint16(12, 0, true);
+        cv.setUint16(14, 0x5621, true);
+        cv.setUint32(16, checksum, true);
+        cv.setUint32(20, size, true);
+        cv.setUint32(24, size, true);
+        cv.setUint16(28, nameBytes.length, true);
+        cv.setUint16(30, 0, true);
+        cv.setUint16(32, 0, true);
+        cv.setUint16(34, 0, true);
+        cv.setUint16(36, 0, true);
+        cv.setUint32(38, 0, true);
+        cv.setUint32(42, offset, true);
+        new Uint8Array(ch, 46).set(nameBytes);
+
+        centralParts.push(new Uint8Array(ch));
+        offset += 30 + nameBytes.length + size;
+      });
+
+      const cdSize = centralParts.reduce((sum, part) => sum + part.length, 0);
+      const eocd = new ArrayBuffer(22);
+      const ev = new DataView(eocd);
+      ev.setUint32(0, 0x06054b50, true);
+      ev.setUint16(4, 0, true);
+      ev.setUint16(6, 0, true);
+      ev.setUint16(8, files.length, true);
+      ev.setUint16(10, files.length, true);
+      ev.setUint32(12, cdSize, true);
+      ev.setUint32(16, offset, true);
+      ev.setUint16(20, 0, true);
+
+      return new Blob([...localParts, ...centralParts, new Uint8Array(eocd)], { type: 'application/zip' });
+    }
+
+    function triggerBlobDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    async function downloadPwaZip() {
+      try {
+        const [icon192, icon512] = await Promise.all([
+          generateIconPngBytes(192),
+          generateIconPngBytes(512)
+        ]);
+        const zipBlob = createZipBlob([
+          { name: 'index.html', data: buildCleanIndexHtml() },
+          { name: 'manifest.json', data: buildManifestJson() },
+          { name: 'sw.js', data: buildServiceWorkerJs() },
+          { name: 'icon-192.png', data: icon192 },
+          { name: 'icon-512.png', data: icon512 }
+        ]);
+        triggerBlobDownload(zipBlob, 'coalition-pwa-kit.zip');
+        showToast('Downloaded coalition-pwa-kit.zip (5 files ready for GitHub Pages)!');
+      } catch (err) {
+        console.error('PWA zip export failed:', err);
+        showToast('Export failed — try downloading individual files.', 'warn');
+      }
+    }
+
+    async function downloadSinglePwaFile(filename) {
+      try {
+        let blob;
+        if (filename === 'index.html') {
+          blob = new Blob([buildCleanIndexHtml()], { type: 'text/html;charset=utf-8' });
+        } else if (filename === 'manifest.json') {
+          blob = new Blob([buildManifestJson()], { type: 'application/manifest+json;charset=utf-8' });
+        } else if (filename === 'sw.js') {
+          blob = new Blob([buildServiceWorkerJs()], { type: 'application/javascript;charset=utf-8' });
+        } else if (filename === 'icon-192.png') {
+          const bytes = await generateIconPngBytes(192);
+          blob = new Blob([bytes], { type: 'image/png' });
+        } else if (filename === 'icon-512.png') {
+          const bytes = await generateIconPngBytes(512);
+          blob = new Blob([bytes], { type: 'image/png' });
+        }
+        if (blob) {
+          triggerBlobDownload(blob, filename);
+          showToast(`Downloaded ${filename}`);
+        }
+      } catch (err) {
+        console.error('Single file export failed:', err);
+        showToast(`Could not download ${filename}.`, 'warn');
+      }
+    }
+
+    function registerPwaServiceWorker() {
+      if (!('serviceWorker' in navigator)) return;
+      const isSecureOrigin =
+        location.protocol === 'https:' ||
+        location.hostname === 'localhost' ||
+        location.hostname === '127.0.0.1';
+      if (!isSecureOrigin) return;
+
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {
+          // Silently ignored in sandboxed previews; activates automatically on GitHub Pages
+        });
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      restoreTimerOnBoot();
+      renderAll();
+      registerPwaServiceWorker();
+      if (!state.initialized) {
+        openSettingsModal(true);
+      }
+    });
+  </script>
+
+</body></html>
